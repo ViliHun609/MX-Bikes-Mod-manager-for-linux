@@ -52,34 +52,41 @@
     </Grid>
 
     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Spacing="18" Margin="0,0,4,0">
+      <StackPanel Spacing="26" Margin="0,0,18,0">
 
         <ItemsControl ItemsSource="{Binding Sections}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="services:StorageSection">
-              <StackPanel Spacing="8" Margin="0,0,0,6">
-                <Grid ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="1">
-                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding Summary}" Classes="muted" FontSize="11" />
-                  </StackPanel>
-                  <TextBlock Grid.Column="1" Text="{Binding TotalText}" FontSize="16" FontWeight="Bold"
-                             Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"
-                             ToolTip.Tip="{Binding ExactTotalText}" />
-                </Grid>
+              <StackPanel Spacing="12" Margin="0,0,0,6">
+                <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1"
+                        Padding="0,0,0,10">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Summary}" Classes="muted" FontSize="11" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding TotalText}" FontSize="16" FontWeight="Bold"
+                               Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"
+                               ToolTip.Tip="{Binding ExactTotalText}" />
+                  </Grid>
+                </Border>
 
-                <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl ItemsSource="{Binding Rows}" Margin="0,-2,0,0">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="services:StorageRow">
-                      <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2" VerticalAlignment="Center">
-                        <StackPanel Spacing="4">
+                      <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,6" VerticalAlignment="Center">
+                        <StackPanel Spacing="5">
                           <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="Medium" />
-                          <ProgressBar Classes="share" Classes.large="{Binding IsLarge}"
-                                       Value="{Binding Share}" Maximum="100"
-                                       ToolTip.Tip="{Binding ExactSizeText}" />
+                          <Panel Height="4">
+                            <ProgressBar Classes="share" Classes.large="{Binding IsLarge}"
+                                         IsVisible="{Binding !IsZero}"
+                                         Value="{Binding Share}" Maximum="100"
+                                         ToolTip.Tip="{Binding ExactSizeText}" />
+                          </Panel>
                         </StackPanel>
                         <TextBlock Grid.Column="1" Text="{Binding EntriesText}" Classes="muted"
-                                   FontSize="11" VerticalAlignment="Center" Margin="16,0,16,0" />
+                                   FontSize="11" VerticalAlignment="Center" Margin="18,0"
+                                   TextAlignment="Right" />
                         <TextBlock Grid.Column="2" Text="{Binding SizeText}"
                                    Classes="size" Classes.large="{Binding IsLarge}"
                                    Classes.zero="{Binding IsZero}"
@@ -94,13 +101,13 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <StackPanel Spacing="6">
+        <StackPanel Spacing="8">
           <TextBlock Text="Free space" FontSize="14" FontWeight="SemiBold" />
           <ItemsControl ItemsSource="{Binding Volumes}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="services:StorageVolume">
-                <Grid ColumnDefinitions="Auto,*" Margin="0,2">
-                  <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="Medium" Margin="0,0,12,0" />
+                <Grid ColumnDefinitions="Auto,*" Margin="0,3">
+                  <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="Medium" Margin="0,0,14,0" />
                   <TextBlock Grid.Column="1" Text="{Binding Summary}" Classes="muted" FontSize="11"
                              VerticalAlignment="Center" />
                 </Grid>

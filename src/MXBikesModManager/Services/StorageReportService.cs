@@ -348,6 +348,10 @@ public sealed class StorageReportService
             section.Bytes += row.Bytes;
         }
 
+        section.Summary = section.Rows.Count == 0
+            ? "Nothing stored yet"
+            : "Cache, downloads, backups, logs, tools and leftovers";
+
         ComputeShares(section);
     }
 

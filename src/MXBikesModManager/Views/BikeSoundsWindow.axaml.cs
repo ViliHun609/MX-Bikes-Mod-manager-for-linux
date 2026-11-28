@@ -33,15 +33,26 @@ public partial class BikeSoundsWindow : Window
     private void Refresh()
     {
         var records = _sounds.ListInstalled();
-        SoundList.ItemsSource = records;
-        SoundList.IsVisible = records.Count > 0;
-        EmptyText.IsVisible = records.Count == 0;
+        var detected = _sounds.DetectUntracked();
 
-        SummaryText.Text = records.Count == 0
-            ? string.Empty
-            : records.Count == 1
+        SoundList.ItemsSource = records;
+        DetectedList.ItemsSource = detected;
+
+        SoundList.IsVisible = records.Count > 0;
+        DetectedPanel.IsVisible = detected.Count > 0;
+        EmptyText.IsVisible = records.Count == 0 && detected.Count == 0;
+
+        SummaryText.Text = (records.Count, detected.Count) switch
+        {
+            (0, 0) => string.Empty,
+            (_, 0) => records.Count == 1
                 ? "1 bike with a tracked sound pack"
-                : $"{records.Count} bikes with a tracked sound pack";
+                : $"{records.Count} bikes with a tracked sound pack",
+            (0, _) => detected.Count == 1
+                ? "1 bike with detected sound files"
+                : $"{detected.Count} bikes with detected sound files",
+            _ => $"{records.Count} tracked · {detected.Count} detected on disk"
+        };
     }
 
     private async void OnRemove(object? sender, RoutedEventArgs e)
@@ -87,6 +98,88 @@ public partial class BikeSoundsWindow : Window
 
         await ShowInfoAsync(
             result.Success ? "Sound pack removed" : "Sound removal incomplete",
+            message);
+    }
+
+    private async void OnOpenBikeFolder(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button) return;
+
+        var bike = button.DataContext switch
+        {
+            SoundInstallRecord record => record.Bike,
+            DetectedSoundPack detected => detected.Bike,
+            _ => null
+        };
+        if (string.IsNullOrWhiteSpace(bike)) return;
+
+        var path = _sounds.GetBikeFolderPath(bike);
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            await ShowInfoAsync("Bike folder not found", $"Could not find the folder for {bike}.");
+            return;
+        }
+
+        try
+        {
+            var process = new ProcessStartInfo
+            {
+                FileName = "xdg-open",
+                UseShellExecute = false
+            };
+            process.ArgumentList.Add(path);
+            Process.Start(process);
+        }
+        catch (Exception ex)
+        {
+            _config.Log.Error($"Could not open {path}", ex);
+            await ShowInfoAsync("Could not open the folder", ex.Message);
+        }
+    }
+
+    private async void OnRemoveDetected(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: DetectedSoundPack pack }) return;
+
+        if (PluginInstaller.IsGameRunning())
+        {
+            await ShowInfoAsync(
+                "Close MX Bikes first",
+                "MX Bikes is running. Close it before removing sound files, then try again.");
+            return;
+        }
+
+        var confirmed = await ConfirmAsync(
+            $"Remove detected sound files from {pack.Bike}?",
+            $"This deletes {pack.FileCountText} from:\n{pack.Bike}\n\n" +
+            "These files were not installed by the manager, so there are no backups. " +
+            "Paints, models and physics are not touched.",
+            "Delete files");
+        if (!confirmed) return;
+
+        SoundRemovalResult result;
+        try
+        {
+            result = await Task.Run(() => _sounds.RemoveDetected(pack.Bike));
+        }
+        catch (Exception ex)
+        {
+            _config.Log.Error("Detected sound removal failed", ex);
+            await ShowInfoAsync("Sound removal failed", ex.Message);
+            return;
+        }
+
+        Refresh();
+
+        var message = result.Message;
+        if (result.Warnings.Count > 0)
+        {
+            message += Environment.NewLine + Environment.NewLine +
+                       string.Join(Environment.NewLine, result.Warnings.Take(12));
+        }
+
+        await ShowInfoAsync(
+            result.Success ? "Sound files removed" : "Sound removal incomplete",
             message);
     }
 

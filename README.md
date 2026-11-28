@@ -140,14 +140,15 @@ dotnet run --project src/MXBikesModManager -- --help
 dotnet test
 ```
 
-154 tests cover scanning/pairing, name-based categories, toggling (including paired
+157 tests cover scanning/pairing, name-based categories, toggling (including paired
 folders that were toggled outside the app and previews surviving a rename), installs
 (including zip-slip attempts, nested game layouts in archives and folders, type/subfolder
 suggestions and confirmation, rider-gear paint detection, paint targeting and backups),
 bulk actions, system-trash guards and category names with slashes, themes and icon
-resolution, smooth-scroll maths, TGA decoding (uncompressed + RLE), PiBoSo INI metadata,
-the metadata cache, Steam/Proton prefix and game-folder detection, the MXBMRP3 plugin
-installer, bike sound detection/install/removal and the storage report.
+resolution, smooth-scroll maths, the enabled/disabled filter and responsive-toolbar
+commands, TGA decoding (uncompressed + RLE), PiBoSo INI metadata, the metadata cache,
+Steam/Proton prefix and game-folder detection, the MXBMRP3 plugin installer, bike sound
+detection/install/removal (including untracked files found on disk), and the storage report.
 
 ## Configuration (`appsettings.json`)
 
@@ -288,11 +289,16 @@ from the bike's own folder. Drop the pack (folder, `.zip`, `.7z` or `.rar`) and 
 - Files land in `mods/bikes/<bike>/`; a single wrapper folder is flattened, `paints/` and
   README/licence docs are skipped, and replaced files are backed up.
 - The bike folder must already exist. Disabled bikes (`.disabled`) work too.
-- **Bikes tab → Bike sounds…** lists tracked packs. Removing one deletes the files it
-  added, restores the files it replaced and deletes the record — paints, models and
-  physics are untouched. Records live in `data/sounds/`.
-- Only packs installed through the manager are tracked. Files you copied into a bike
-  folder manually are never guessed at or deleted.
+- **Bikes tab → Bike sounds…** lists tracked packs. Each row has **Open folder** to jump to
+  the bike folder. Removing a pack deletes the files it added, restores the files it
+  replaced and deletes the record — paints, models and physics are untouched. Records
+  live in `data/sounds/`.
+- The same window also lists **Detected on disk** sound files that were not installed by
+  the manager (e.g. an older manual copy). Removal deletes only those `.wav`/`.scl`/
+  `sfx.cfg` files and warns that there are no backups for them.
+- Only packs installed through the manager are tracked automatically. Files you copied
+  into a bike folder manually are never guessed at or deleted without that explicit
+  Detected-on-disk action.
 
 ## Storage report
 

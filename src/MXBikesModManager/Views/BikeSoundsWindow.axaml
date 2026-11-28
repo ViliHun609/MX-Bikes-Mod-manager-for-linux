@@ -35,46 +35,98 @@
 
     <Border Grid.Row="2" Background="{DynamicResource PanelBgAlt}" BorderBrush="{DynamicResource LineBrush}"
             BorderThickness="1" CornerRadius="8" Padding="8">
-      <Grid>
-        <ListBox x:Name="SoundList" Classes="sounds" Background="Transparent" BorderThickness="0">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="services:SoundInstallRecord">
-              <Border Classes="tile" Padding="12">
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Center">
-                  <Path Data="{x:Static services:AppIcons.SoundIcon}" Width="20" Height="20"
-                        Stretch="Uniform" Fill="{DynamicResource AccentBrush}"
-                        VerticalAlignment="Center" Margin="0,0,12,0" />
+      <Grid RowDefinitions="*,Auto">
+        <Grid Grid.Row="0">
+          <ListBox x:Name="SoundList" Classes="sounds" Background="Transparent" BorderThickness="0">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="services:SoundInstallRecord">
+                <Border Classes="tile" Padding="12">
+                  <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" VerticalAlignment="Center">
+                    <Path Data="{x:Static services:AppIcons.SoundIcon}" Width="20" Height="20"
+                          Stretch="Uniform" Fill="{DynamicResource AccentBrush}"
+                          VerticalAlignment="Center" Margin="0,0,12,0" />
 
-                  <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Bike}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding Pack}" Classes="muted" FontSize="11"
-                               TextTrimming="CharacterEllipsis" />
-                  </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Bike}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Pack}" Classes="muted" FontSize="11"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
 
-                  <StackPanel Grid.Column="2" Spacing="2" Margin="16,0" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding InstalledText}" Classes="muted" FontSize="11"
-                               HorizontalAlignment="Right" />
-                    <Border Background="{DynamicResource ChipBg}" CornerRadius="4" Padding="6,1"
-                            HorizontalAlignment="Right">
-                      <TextBlock Text="{Binding FileCountText}" FontSize="10" Classes="muted" />
-                    </Border>
-                  </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="2" Margin="16,0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding InstalledText}" Classes="muted" FontSize="11"
+                                 HorizontalAlignment="Right" />
+                      <Border Background="{DynamicResource ChipBg}" CornerRadius="4" Padding="6,1"
+                              HorizontalAlignment="Right">
+                        <TextBlock Text="{Binding FileCountText}" FontSize="10" Classes="muted" />
+                      </Border>
+                    </StackPanel>
 
-                  <Button Grid.Column="3" Classes="danger" Content="Remove"
-                          Click="OnRemove" VerticalAlignment="Center" />
-                </Grid>
-              </Border>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+                    <Button Grid.Column="3" Classes="ghost" Click="OnOpenBikeFolder"
+                            ToolTip.Tip="Open this bike folder" VerticalAlignment="Center" Margin="0,0,4,0">
+                      <StackPanel Orientation="Horizontal" Spacing="5">
+                        <Path Data="{x:Static services:AppIcons.FolderIcon}" Width="13" Height="13"
+                              Stretch="Uniform" Fill="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="Open folder" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
 
-        <StackPanel x:Name="EmptyText" IsVisible="False" Spacing="8"
-                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
-          <Path Data="{x:Static services:AppIcons.SoundIcon}" Width="40" Height="40"
-                Stretch="Uniform" Fill="{DynamicResource EmptyIconBrush}" HorizontalAlignment="Center" />
-          <TextBlock Text="No sound packs are tracked yet." FontSize="14" HorizontalAlignment="Center" />
-          <TextBlock Classes="muted" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="460"
-                     Text="Use Install mod… and choose “Bike sound”, then pick the bike. Packs installed this way can be removed here." />
+                    <Button Grid.Column="4" Classes="danger" Content="Remove"
+                            Click="OnRemove" VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <StackPanel x:Name="EmptyText" IsVisible="False" Spacing="8"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+            <Path Data="{x:Static services:AppIcons.SoundIcon}" Width="40" Height="40"
+                  Stretch="Uniform" Fill="{DynamicResource EmptyIconBrush}" HorizontalAlignment="Center" />
+            <TextBlock Text="No sound packs are tracked yet." FontSize="14" HorizontalAlignment="Center" />
+            <TextBlock Classes="muted" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="460"
+                       Text="Use Install mod… and choose “Bike sound”, then pick the bike. Packs installed this way can be removed here." />
+          </StackPanel>
+        </Grid>
+
+        <!-- Files that were copied into a bike folder outside the manager. -->
+        <StackPanel x:Name="DetectedPanel" Grid.Row="1" Spacing="6" Margin="0,12,0,0" IsVisible="False">
+          <TextBlock Text="Detected on disk" FontSize="12" FontWeight="SemiBold" />
+          <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                     Text="Sound files already in these bike folders that were not installed by the manager. This can include a bike mod's own stock sounds. There are no backups, so removal only deletes the selected files." />
+          <ListBox x:Name="DetectedList" Classes="sounds" Background="Transparent" BorderThickness="0">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="services:DetectedSoundPack">
+                <Border Classes="tile" Padding="12">
+                  <Grid ColumnDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Center">
+                    <Path Data="{x:Static services:AppIcons.SoundIcon}" Width="20" Height="20"
+                          Stretch="Uniform" Fill="{DynamicResource MutedBrush}"
+                          VerticalAlignment="Center" Margin="0,0,12,0" />
+
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Bike}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="muted" FontSize="11">
+                        <Run Text="{Binding FileCountText}" />
+                        <Run Text=" · " />
+                        <Run Text="{Binding SizeText}" />
+                      </TextBlock>
+                    </StackPanel>
+
+                    <Button Grid.Column="2" Classes="ghost" Click="OnOpenBikeFolder"
+                            ToolTip.Tip="Open this bike folder" VerticalAlignment="Center" Margin="0,0,4,0">
+                      <StackPanel Orientation="Horizontal" Spacing="5">
+                        <Path Data="{x:Static services:AppIcons.FolderIcon}" Width="13" Height="13"
+                              Stretch="Uniform" Fill="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="Open folder" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+
+                    <Button Grid.Column="3" Classes="danger" Content="Remove"
+                            Click="OnRemoveDetected" VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
         </StackPanel>
       </Grid>
     </Border>

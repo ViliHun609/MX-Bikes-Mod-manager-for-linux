@@ -1,23 +1,50 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:MXBikesModManager.ViewModels"
+             xmlns:services="using:MXBikesModManager.Services"
              xmlns:behaviors="using:MXBikesModManager.Behaviors"
              x:Class="MXBikesModManager.Views.ModTypeView"
              x:DataType="vm:ModTypeViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="Button.bike-sounds">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="10,6" />
+    </Style>
+    <Style Selector="Button.bike-sounds:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource CardHover}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
+    </Style>
+  </UserControl.Styles>
+
 
   <Grid RowDefinitions="Auto,*">
 
     <Border Grid.Row="0" Background="{DynamicResource PanelBgAlt}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="14,10">
       <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
 
-        <Grid ColumnDefinitions="*,Auto,Auto,Auto" VerticalAlignment="Center">
-          <TextBox MinWidth="150" MaxWidth="360" PlaceholderText="Search mods…" Text="{Binding SearchText}" />
-          <ComboBox Grid.Column="1" Width="150" Margin="8,0,0,0"
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" VerticalAlignment="Center">
+          <Button Grid.Column="0" Classes="bike-sounds" IsVisible="{Binding IsBikes}"
+                  Command="{Binding Owner.OpenBikeSoundsCommand}"
+                  ToolTip.Tip="Manage sound packs installed for your bikes"
+                  Margin="0,0,12,0">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Data="{x:Static services:AppIcons.SoundIcon}" Width="14" Height="14" Stretch="Uniform"
+                    Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+              <TextBlock Text="Bike sounds" Foreground="{DynamicResource AccentBrush}"
+                         FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <TextBox Grid.Column="1" MinWidth="150" MaxWidth="360" PlaceholderText="Search mods…" Text="{Binding SearchText}" />
+          <ComboBox Grid.Column="2" Width="150" Margin="8,0,0,0"
                     ItemsSource="{Binding SortModes}" SelectedItem="{Binding SortMode}"
                     IsVisible="{Binding !IsCompact}" ToolTip.Tip="Sort order" />
-          <TextBlock Grid.Column="2" Text="Show" Classes="muted" FontSize="12" VerticalAlignment="Center"
+          <TextBlock Grid.Column="3" Text="Show" Classes="muted" FontSize="12" VerticalAlignment="Center"
                      Margin="8,0,0,0" IsVisible="{Binding !IsCompact}" />
-          <ComboBox Grid.Column="3" Width="140" Margin="8,0,0,0"
+          <ComboBox Grid.Column="4" Width="140" Margin="8,0,0,0"
                     ItemsSource="{Binding EnabledFilters}" SelectedItem="{Binding EnabledFilter}"
                     IsVisible="{Binding !IsCompact}"
                     ToolTip.Tip="Show all mods, only enabled mods, or only disabled mods" />
@@ -25,8 +52,6 @@
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
                     IsVisible="{Binding !IsCompact}">
-          <Button Content="Bike sounds…" Command="{Binding Owner.OpenBikeSoundsCommand}"
-                  IsVisible="{Binding IsBikes}" ToolTip.Tip="Manage installed bike sound packs" />
           <Button Content="Select all" Command="{Binding SelectAllCommand}" />
           <Button Content="Clear" Command="{Binding ClearSelectionCommand}" />
           <Button Classes="primary" Content="Enable" Command="{Binding Owner.EnableSelectedCommand}" />

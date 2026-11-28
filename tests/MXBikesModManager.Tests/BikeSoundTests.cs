@@ -182,4 +182,77 @@ public class BikeSoundTests
 
         Assert.False(plan.IsBikeSound);
     }
+
+    [Fact]
+    public void Untracked_sound_files_are_detected_on_disk()
+    {
+        using var env = new TestEnvironment();
+        env.MakeDirectory($"bikes/{Bike}/paints");
+        env.Touch($"bikes/{Bike}/sfx.cfg", "sfx");
+        env.Touch($"bikes/{Bike}/idle.wav", "wav");
+        env.Touch($"bikes/{Bike}/model.edf", "model");
+        env.Touch($"bikes/{Bike}/paints/blue.pnt", "paint");
+
+        var detected = new BikeSoundService(env.Config).DetectUntracked();
+
+        var pack = Assert.Single(detected);
+        Assert.Equal(Bike, pack.Bike);
+        Assert.Equal(2, pack.FileCount);
+        Assert.Contains("sfx.cfg", pack.Files);
+        Assert.Contains("idle.wav", pack.Files);
+        Assert.DoesNotContain("model.edf", pack.Files);
+        Assert.True(pack.Bytes > 0);
+    }
+
+    [Fact]
+    public async Task Detection_skips_tracked_bikes_and_non_sound_folders()
+    {
+        using var env = new TestEnvironment();
+        env.MakeDirectory($"bikes/{Bike}/paints");
+        env.Touch($"bikes/{Bike}/paints/blue.pnt", "paint");
+
+        var other = "MX1OEM_2023_Honda_CRF450R";
+        env.MakeDirectory($"bikes/{other}");
+        env.Touch($"bikes/{other}/sfx.cfg", "sfx");
+        env.Touch($"bikes/{other}/idle.wav", "wav");
+
+        var installer = new InstallService(env.Config);
+        var zip = MakeZip(env.Root, "tracked.zip",
+            ("sfx.cfg", "sfx"),
+            ("engine.scl", "scl"),
+            ("idle.wav", "wav"));
+        var plan = installer.Analyze(zip);
+        Assert.True(installer.FinalizeSound(plan, other));
+        Assert.True((await installer.InstallAsync(plan)).Success);
+
+        var detected = new BikeSoundService(env.Config).DetectUntracked();
+
+        Assert.Empty(detected);
+    }
+
+    [Fact]
+    public void Detected_sound_removal_deletes_only_the_sound_files()
+    {
+        using var env = new TestEnvironment();
+        var bikeRoot = env.MakeDirectory($"bikes/{Bike}");
+        env.MakeDirectory($"bikes/{Bike}/paints");
+        env.Touch($"bikes/{Bike}/sfx.cfg", "sfx");
+        env.Touch($"bikes/{Bike}/idle.wav", "wav");
+        env.Touch($"bikes/{Bike}/model.edf", "model");
+        env.Touch($"bikes/{Bike}/paints/blue.pnt", "paint");
+
+        var sounds = new BikeSoundService(env.Config);
+        Assert.Single(sounds.DetectUntracked());
+
+        var result = sounds.RemoveDetected(Bike);
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(2, result.Removed);
+        Assert.False(File.Exists(Path.Combine(bikeRoot, "sfx.cfg")));
+        Assert.False(File.Exists(Path.Combine(bikeRoot, "idle.wav")));
+        Assert.Equal("model", File.ReadAllText(Path.Combine(bikeRoot, "model.edf")));
+        Assert.Equal("paint", File.ReadAllText(Path.Combine(bikeRoot, "paints", "blue.pnt")));
+        Assert.Empty(sounds.DetectUntracked());
+        Assert.Null(sounds.Load(Bike));
+    }
 }

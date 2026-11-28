@@ -47,6 +47,18 @@ public sealed class SoundRemovalResult
     };
 }
 
+/// <summary>Sound files found in a bike folder that were not installed through the manager.</summary>
+public sealed class DetectedSoundPack
+{
+    public string Bike { get; init; } = string.Empty;
+    public List<string> Files { get; init; } = new();
+    public long Bytes { get; init; }
+
+    public int FileCount => Files.Count;
+    public string FileCountText => FileCount == 1 ? "1 file" : $"{FileCount} files";
+    public string SizeText => PathUtil.FormatSize(Bytes);
+}
+
 /// <summary>
 /// Tracks sound packs installed into bike folders. A manifest records exactly which files
 /// were added or replaced, so removal can delete the added files and restore the previous
@@ -92,6 +104,114 @@ public sealed class BikeSoundService
     }
 
     public SoundInstallRecord? Load(string bike) => Read(ManifestPath(bike));
+
+    /// <summary>Resolves the current bike folder, including a disabled one.</summary>
+    public string? GetBikeFolderPath(string bike) => ResolveBikeRoot(bike);
+
+    /// <summary>
+    /// Finds sound files already present in bike folders that were not installed by the
+    /// manager (a pack copied by hand, or an upstream installer). Tracked bikes are skipped.
+    /// </summary>
+    public IReadOnlyList<DetectedSoundPack> DetectUntracked()
+    {
+        var bikesType = _config.Config.ModTypes.FirstOrDefault(type =>
+            string.Equals(type.Key, "bikes", StringComparison.OrdinalIgnoreCase));
+        if (bikesType is null) return Array.Empty<DetectedSoundPack>();
+
+        var bikesRoot = Path.Combine(_config.Config.Game.ModsRoot, bikesType.Folder);
+        if (!Directory.Exists(bikesRoot)) return Array.Empty<DetectedSoundPack>();
+
+        var suffix = _config.Config.Mods.DisabledSuffix;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var detected = new List<DetectedSoundPack>();
+
+        foreach (var directory in PathUtil.EnumerateDirectoriesSafe(bikesRoot))
+        {
+            var rawName = Path.GetFileName(directory);
+            if (string.IsNullOrWhiteSpace(rawName) || rawName.StartsWith('.')) continue;
+
+            var bike = StripDisabledSuffix(rawName, suffix);
+            if (bike.Length == 0 || !seen.Add(bike)) continue;
+            if (File.Exists(ManifestPath(bike))) continue;
+
+            var (files, bytes) = ScanSoundFiles(directory);
+            if (files.Count == 0) continue;
+
+            detected.Add(new DetectedSoundPack { Bike = bike, Files = files, Bytes = bytes });
+        }
+
+        return detected
+            .OrderBy(pack => pack.Bike, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>Deletes sound files detected on disk. There are no backups for these.</summary>
+    public SoundRemovalResult RemoveDetected(string bike)
+    {
+        if (Load(bike) is not null)
+        {
+            return SoundRemovalResult.Fail(
+                $"{bike} has a tracked sound pack. Remove it from the tracked list instead.");
+        }
+
+        var bikesType = _config.Config.ModTypes.FirstOrDefault(type =>
+            string.Equals(type.Key, "bikes", StringComparison.OrdinalIgnoreCase));
+        if (bikesType is null) return SoundRemovalResult.Fail("The bikes mod type is not configured.");
+
+        var bikeRoot = ResolveBikeRoot(bike, bikesType);
+        if (bikeRoot is null) return SoundRemovalResult.Fail($"Bike folder “{bike}” was not found.");
+
+        var (files, _) = ScanSoundFiles(bikeRoot);
+        if (files.Count == 0) return SoundRemovalResult.Fail($"No sound files were found in {bike}.");
+
+        var warnings = new List<string>();
+        var removed = 0;
+
+        foreach (var relative in files)
+        {
+            if (!IsSafeRelative(relative))
+            {
+                warnings.Add($"Skipped unsafe record: {relative}");
+                continue;
+            }
+
+            var destination = Path.GetFullPath(Path.Combine(
+                bikeRoot, relative.Replace('/', Path.DirectorySeparatorChar)));
+            if (!IsInside(bikeRoot, destination))
+            {
+                warnings.Add($"Skipped unsafe record: {relative}");
+                continue;
+            }
+
+            try
+            {
+                if (File.Exists(destination))
+                {
+                    File.Delete(destination);
+                    removed++;
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.Warn($"Could not remove detected sound file {relative}: {ex.Message}");
+                warnings.Add($"{relative}: {ex.Message}");
+            }
+        }
+
+        _log.Info($"Removed {removed} detected sound file(s) from {bike} ({warnings.Count} warnings)");
+
+        var message = warnings.Count == 0
+            ? $"Removed {removed} detected sound file(s) from {bike}. Paints and models were not touched; there are no backups for these files."
+            : $"Removed {removed} detected file(s) from {bike}; {warnings.Count} could not be removed.";
+
+        return new SoundRemovalResult
+        {
+            Success = warnings.Count == 0,
+            Message = message,
+            Removed = removed,
+            Warnings = warnings
+        };
+    }
 
     /// <summary>Called after a successful sound install; replaces any previous record for the bike.</summary>
     public void SaveInstall(InstallPlan plan)
@@ -312,6 +432,56 @@ public sealed class BikeSoundService
             builder.Append(ch is '/' or '\\' or '\0' ? '_' : ch);
         }
         return builder.Length == 0 ? "bike" : builder.ToString();
+    }
+
+    private static string StripDisabledSuffix(string name, string suffix) =>
+        !string.IsNullOrEmpty(suffix) && name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+            ? name[..^suffix.Length]
+            : name;
+
+    /// <summary>Sound payload directly in the bike root: audio plus sfx.cfg/engine.scl.</summary>
+    private static (List<string> Files, long Bytes) ScanSoundFiles(string bikeRoot)
+    {
+        var files = new List<string>();
+        long bytes = 0;
+        var hasAudio = false;
+        var hasConfig = false;
+
+        foreach (var file in PathUtil.EnumerateFilesSafe(bikeRoot, "*"))
+        {
+            var name = Path.GetFileName(file).ToLowerInvariant();
+            var extension = Path.GetExtension(name);
+
+            if (extension is ".wav" or ".ogg")
+            {
+                hasAudio = true;
+            }
+            else if (extension == ".scl" || name == "sfx.cfg")
+            {
+                hasConfig = true;
+            }
+            else
+            {
+                continue;
+            }
+
+            files.Add(Path.GetFileName(file));
+            bytes += SafeLength(file);
+        }
+
+        return hasAudio && hasConfig ? (files, bytes) : (new List<string>(), 0);
+    }
+
+    private static long SafeLength(string path)
+    {
+        try
+        {
+            return new FileInfo(path).Length;
+        }
+        catch (Exception)
+        {
+            return 0;
+        }
     }
 
     private static void RemoveEmptyFolders(string root, IEnumerable<string> installedRelativePaths)
