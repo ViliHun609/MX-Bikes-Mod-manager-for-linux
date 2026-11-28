@@ -1,163 +1,231 @@
 # MX Bikes Mod Manager (Linux)
 
 [![CI](https://github.com/ViliHun609/MX-Bikes-Mod-manager-for-linux/actions/workflows/ci.yml/badge.svg)](https://github.com/ViliHun609/MX-Bikes-Mod-manager-for-linux/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/ViliHun609/MX-Bikes-Mod-manager-for-linux)](https://github.com/ViliHun609/MX-Bikes-Mod-manager-for-linux/releases/latest)
 
-A native Linux mod manager for [MX Bikes](https://store.steampowered.com/app/655500/) —
-built with **Avalonia UI** and **.NET 10**. It reads the game's mods folder directly out of
-the Proton prefix, shows every mod as a card grid per type, and enables/disables mods
-instantly by renaming them in place.
+A native Linux desktop companion for [MX Bikes](https://store.steampowered.com/app/655500/).
+It manages the game's mods folder directly inside the Proton prefix, adds bike paints and
+sound packs, installs the MXBMRP3 HUD, and keeps the whole install tidy — without Wine, a
+Windows file manager, or copying files by hand.
 
-## Download & install
-
-1. Open the [latest release](https://github.com/ViliHun609/MX-Bikes-Mod-manager-for-linux/releases/latest).
-2. Download `MXBikesModManager-*-linux-x86_64.tar.gz`.
-3. Extract it and run:
-
-   ```bash
-   ./install-desktop.sh
-   ```
-
-4. Launch **MX Bikes Mod Manager** from your app menu.
-
-You can also download `MXBikesModManager-x86_64.AppImage` and `install-desktop.sh`
-separately and place them in the same folder before running the installer. See
-[`INSTALL.md`](INSTALL.md) for the checklist, manual install, uninstall and
-troubleshooting.
-
-Automatic/live updates are not configured. To update, download a newer release and run
-the installer again; your config and data are preserved.
-
-Release page:
-<https://github.com/ViliHun609/MX-Bikes-Mod-manager-for-linux/releases>
+Built with **Avalonia UI** and **.NET 10**.
 
 ![Screenshot](docs/screenshot.png)
 
-## Features
+## What this app is for
 
-- **Tabs per mod type** — Bikes, Tracks, Tyres, Rider, Misc, each shown as a card grid
-  (all types and their folders are configurable in `appsettings.json`).
-- **Instant enable/disable** — renames `mod.pkz` → `mod.pkz.disabled` (and the paired
-  `mod/` asset folder), so nothing is copied and 12+ GB load instantly. State is derived
-  from the filename, so manual changes made outside the app stay in sync.
-- **Preview images** — cover art inside `.pkz` files is extracted and rendered
-  (`capa.tga` for tracks, plus whatever preview image a mod ships), and images found in
-  a mod's asset folder are used too. Bike `.pkz` files are usually PiBoSo-obfuscated,
-  so tiles without any image fall back to a clean monogram.
-- **Category chips** — Bikes are grouped by name rules into A-Kit, 85cc, MX1 250/450,
-  MX2 125/250, MX3 300/500, SM1 450, SM2 250, SM Classic, Electric MX/SM and Adventure;
-  Rider/Misc get chips from their subfolders (Helmets, Boots, Protections, Riders,
-  Animations, Helmet Cams, Fonts…). Chips are ordered by mod count and the **Category**
-  sort groups the grid by category, then name.
-- **Install mods** — drag & drop anywhere in the window (a full-screen drop hint appears) or pick
-  `.zip`, `.7z`, `.rar`, `.tar.gz`, a bare `.pkz` or a folder. Every install opens a
-  confirmation dialog showing what was detected, the target path, and the type and
-  subfolder — so boots go to `rider/boots`, helmets to `rider/helmets`, etc. Bare `.pkz`
-  files are obfuscated, so the type is guessed from the file name and always confirmed.
-- **Nested packaging normalisation** — game-layout packs wrapped several folders deep
-  (`mods/rider/riders/…`, `MX Bikes/mods/rider/…`, `DownloadPack/mods/rider/…`) are
-  detected for archives *and* dropped folders. Repeated `rider/rider` or `riders/riders`
-  segments are collapsed, and changing the subfolder in the dialog retargets the tree
-  without duplicating it.
-- **Move source to Trash** — the install dialog has a checked “Move the downloaded file to
-  the system Trash after installing” toggle (default controlled in Settings). Only
-  successful installs are trashed; cancel/failure keeps the source. Uses `gio trash`
-  (`trash-put` fallback), so it appears in the normal desktop trash and can be restored.
-- **Bike paint jobs** — drop a `.pnt` file or a paint pack and the app detects it, asks
-  which bike it belongs to (with a searchable bike picker, pre-filled when the bike name
-  is in the file name) and installs it to `bikes/<bike>/paints/`. If the detection is
-  wrong you can send it to Bikes, Rider, Tyres, Tracks or Misc instead.
-- **Bike sounds** — sound packs (`sfx.cfg`, `engine.scl`, `.wav`) dropped as a folder,
-  `.zip`, `.7z` or `.rar` are detected automatically. Choose **Bike sound**, pick the
-  bike, and the files land in its folder root where the game reads them. Paints and docs
-  are skipped, replaced files are backed up, and each install is recorded so **Bike
-  sounds…** can remove it later — deleting the added files and restoring the replaced
-  ones without touching paints, models or physics.
-- **HUD plugin (MXBMRP3)** — optional one-click install/update/remove of the widely used
-  [MXBMRP3 HUD](https://mxb-mods.com/mxbmrp3/) in the game's `plugins/` folder, from the
-  official `mxbmrp3.zip` release (MIT). It verifies the published SHA-256 when available,
-  backs up the previous files under `data/backups/`, keeps the game's own `proxy*.dlo`
-  files untouched, and detects the installed version from the DLO — so an install made
-  with the upstream Setup.exe is recognised too. Uninstall removes the DLO, its data
-  folder and any leftover `mxbmrp3_uninstall.exe`; keeps the plugin's own HUD settings by
-  default and offers to remove those too. Found under **Settings → Game plugins**, the
-  status bar, or headless with `--plugin-status` / `--install-mxbmrp3` /
-  `--uninstall-mxbmrp3`.
-- **Themes** — five dark palettes (Ember, Midnight, Forest, Violet, Mono) under
-  **Settings → Theme**. Click a card to preview it live; Save keeps it, Cancel restores
-  the previous one. The choice is stored as `ui.theme`, and `--theme <name>` overrides it
-  for a single run.
-- **Vector icons** — Bootstrap Icons and Phosphor Icons (MIT), Font Awesome Free
-  (icons CC BY 4.0) and a custom dirt-bike silhouette for the Bikes tab, used across
-  tabs, the install-type picker, empty states and toolbar buttons; no emoji, scales
-  cleanly on HiDPI screens.
-- **Non-destructive** — replaced files are backed up to `data/backups/…`, removed mods go
-  to `data/trash/…`, and every operation is logged to `data/logs/app.log`.
-- **Search, sort (name/category/size/newest), show all/enabled/disabled mods, bulk
-  enable/disable/remove**, launch the game, open the mods folder, copy paths.
-- **Responsive toolbar** — when the window is narrow, the sort, filter and bulk actions
-  collapse into a single **Actions** menu, so nothing overlaps at the minimum width.
-- **Smooth scrolling** — the mod grid eases mouse-wheel scrolls instead of jumping, with
-  native touchpad inertia. Toggle it under **Settings → Smooth scrolling**.
-- **Auto-detection** — finds the Proton prefix via `libraryfolders.vdf` across native Steam
-  and Flatpak libraries, and the game install folder via `appmanifest_<appId>.acf`; manual
-  folder pickers if that fails.
-- **Storage report** — **Settings → Storage report…** (or **Storage** in the status bar)
-  shows the size of the game mods per type, plus cache, downloads, backups, app trash,
-  logs, tools, bike-sound records and unknown leftovers, with free space for both volumes.
-  **Copy report** produces plain text; `--storage-report [--json]` does the same headlessly.
-- **Portable** — config, cache, downloads, backups and logs all live inside this repo
-  (or next to the AppImage), never in `~/.config`.
-- **AppImage build** with `scripts/build-appimage.sh`.
+MX Bikes keeps its mods inside a Proton prefix: some are `.pkz` files, others are folders
+with paints, sounds or assets. Doing that by hand means remembering paths, renaming files
+to disable a mod, and guessing where a download should go.
 
-## Requirements
+This app is meant to replace that routine:
 
-- To build: .NET 10 SDK.
-- To run the AppImage: nothing else (self-contained).
-- MX Bikes installed through Steam/Proton and started at least once (so the prefix exists).
-- Internet access is only needed for the optional MXBMRP3 HUD download.
+- **See what you have** — every mod as a card, grouped by type, with previews and sizes.
+- **Install without guessing** — drop an archive or folder; the app detects the type,
+  shows the target, and confirms before copying.
+- **Add the extras** — bike paints and sound packs go into the chosen bike's folder.
+- **One-click HUD** — install, update or remove the MXBMRP3 plugin from its official zip.
+- **Undo safely** — replaced files are backed up, removed mods go to an app trash, and
+  every operation is logged.
+- **Stay portable** — config, cache, downloads, backups and logs live next to the app.
 
-## Run from source
+## At a glance
 
-```bash
-dotnet run --project src/MXBikesModManager
+| Area | What it does |
+| --- | --- |
+| **Mods** | Tabs for Bikes, Tracks, Tyres, Rider and Misc; previews, categories, search, sort, sizes |
+| **Enable / disable** | Instant rename in place (`mod.pkz` ↔ `mod.pkz.disabled`), including paired asset folders |
+| **Bulk actions** | Select all, enable, disable and remove multiple mods at once |
+| **Installing** | `.zip`, `.7z`, `.rar`, `.tar.gz`, bare `.pkz` and folders; drag & drop or file picker |
+| **Bike paints** | `.pnt` files and paint packs, with a searchable bike picker |
+| **Bike sounds** | `sfx.cfg` / `engine.scl` + WAV packs, installed into the bike folder and tracked for clean removal |
+| **HUD plugin** | MXBMRP3 install / update / uninstall, verified against the official release |
+| **Housekeeping** | Storage report for mods, cache, downloads, backups, trash and logs |
+| **Look & feel** | Five dark themes with live preview, vector icons, smooth scrolling and a responsive toolbar |
+| **Platform** | Linux + Steam/Proton, portable data, AppImage build |
+
+## What can I install?
+
+| Type | What you can drop | Goes to |
+| --- | --- | --- |
+| **Bikes** | `.pkz` files, bike packs, folders | `mods/bikes/` |
+| **Tracks** | `.pkz` files, track packs, folders | `mods/tracks/Mods/` |
+| **Tyres** | `.pkz` files, tyre packs | `mods/tyres/` |
+| **Rider** | Boots, helmets, protections, rider models, animations, helmet cams, fonts | `mods/rider/<subfolder>/` |
+| **Misc** | Fonts, pitboards and other extras | `mods/misc/<subfolder>/` |
+| **Bike paints** | `.pnt` files, paint packs | `mods/bikes/<bike>/paints/` |
+| **Bike sounds** | `sfx.cfg`, `engine.scl`, `.wav` / `.ogg` packs | `mods/bikes/<bike>/` |
+| **HUD plugin** | The official `mxbmrp3.zip` | `<game>/plugins/` |
+
+Archives can be `.zip`, `.7z`, `.rar`, `.tar.gz` or a plain folder. Bare `.pkz` files are
+usually obfuscated, so the type is guessed from the name and always confirmed before
+installing.
+
+## Quick start
+
+1. Download the latest **`MXBikesModManager-*-linux-x86_64.tar.gz`** from the
+   [release page](https://github.com/ViliHun609/MX-Bikes-Mod-manager-for-linux/releases/latest).
+2. Extract it and run `./install-desktop.sh`.
+3. Launch **MX Bikes Mod Manager** from your app menu.
+4. Drop a mod archive anywhere in the window, or use **Install mod…**.
+
+The app auto-detects the Proton prefix. If it can't, pick the mods folder in
+**Settings**; the game must have been started at least once.
+
+You can also download the raw `MXBikesModManager-x86_64.AppImage` and
+`install-desktop.sh` into the same folder and run the installer. See
+[`INSTALL.md`](INSTALL.md) for manual install, uninstall and troubleshooting.
+
+> There is no built-in updater yet. To update, download a newer release and run the
+> installer again — your config and data are preserved. A self-updater is planned in
+> [`TODO.md`](TODO.md).
+
+## Modding
+
+### Cards, toggling and search
+
+- Each mod type is a tab with a card grid: preview, name, size, category and enabled state.
+- Previews come from cover art inside track `.pkz` files (`capa.tga`), images in the mod's
+  asset folder, or a clean monogram fallback.
+- Bikes are grouped by name rules into A-Kit, 85cc, MX1 250/450, MX2 125/250,
+  MX3 300/500, SM1 450, SM2 250, SM Classic, Electric MX/SM and Adventure. Chips are
+  ordered by count and the **Category** sort groups the grid.
+- The checkbox on a tile enables or disables the mod instantly. A paired asset folder is
+  renamed with it, and state is read from the filename, so changes made outside the app
+  stay in sync.
+- **Show** filters the grid to all, enabled-only or disabled-only mods. Search, sort
+  (name/category/size/newest), category chips and bulk actions all work together.
+- On narrow windows the sort, filter and bulk actions collapse into an **Actions** menu.
+
+Toggling is a rename on the same filesystem — instant, reversible and safe for multi-GB
+packs:
+
+```
+bikes/KTM_450SX.pkz        → bikes/KTM_450SX.pkz.disabled
+bikes/KTM_450SX/paints/…   → bikes/KTM_450SX.disabled/paints/…
 ```
 
-Headless diagnostics (no window, prints a scan summary):
+Close MX Bikes before toggling many mods; renaming files under a running game can confuse
+its mod cache.
+
+### Installing mods
+
+- Drag & drop anywhere, or pick archives/folders from the file dialog.
+- The app detects the mod type and subfolder (boots → `rider/boots`, helmets →
+  `rider/helmets`, etc.) and shows the target before copying.
+- Nested game layouts such as `mods/rider/riders/…`, `MX Bikes/mods/rider/…` or
+  `DownloadPack/mods/rider/…` are normalised, and duplicate `rider/rider` segments are
+  collapsed.
+- Replaced files are backed up to `data/backups/…`; failed installs leave the source alone.
+- Optionally move the downloaded archive to the system Trash after a successful install.
+
+### Bike paints
+
+Drop a `.pnt` file or a paint pack. The app detects it, asks which bike it belongs to
+(pre-filled when the bike name is in the filename), and installs to
+`bikes/<bike>/paints/`. If the detection is wrong, the destination can be changed in the
+same dialog.
+
+### Bike sounds
+
+Sound packs are not `mods/` entries: the game reads `sfx.cfg`, `engine.scl` and the WAVs
+from the bike's own folder.
+
+- Drop the pack (folder, `.zip`, `.7z` or `.rar`) and choose **Bike sound**, then the bike.
+  Packs containing `sfx.cfg`/`engine.scl` plus audio are detected automatically.
+- A single wrapper folder is flattened; `paints/` and README/licence docs are skipped;
+  replaced files are backed up.
+- **Bikes tab → Bike sounds…** lists tracked packs. Each row has **Open folder**; removal
+  deletes the files the pack added and restores the ones it replaced — paints, models and
+  physics are untouched.
+- The same window lists **Detected on disk** sound files that were not installed through
+  the manager. Removal only deletes those detected files and warns that no backups exist.
+  Stock sounds shipped with a bike mod can appear there too, so remove only what you added.
+- Only manager-installed packs are tracked automatically. Manually copied files are never
+  guessed at or deleted without the explicit Detected-on-disk action.
+
+## HUD plugin (MXBMRP3)
+
+[MXBMRP3](https://mxb-mods.com/mxbmrp3/) is an optional, widely used HUD plugin. The
+manager installs it from the official `mxbmrp3.zip` release archive — not from the Windows
+`.exe`/`.msi` installers, which would need Wine/Proton.
+
+- Open **Settings → Game plugins → Manage…**, or use the status-bar **HUD plugin** button.
+- Choose **Download the latest release**, a cached archive, or an `mxbmrp3.zip` you already
+  have.
+- Files go to `<game>/plugins/mxbmrp3.dlo` and `plugins/mxbmrp3_data/`, including the
+  licence notices. The game's native `proxy64.dlo`, `proxy_udp64.dlo` and `xinput64.dli`
+  are never touched.
+- **Uninstall** removes the DLO, its data folder and any leftover
+  `mxbmrp3_uninstall.exe`. The plugin's own settings are kept unless you tick
+  **Also remove MXBMRP3's own settings, HUD profiles and logs**.
+- The installed version is read from the DLO itself, so installs made with the upstream
+  Setup.exe are recognised too.
+- Close MX Bikes before installing, updating or removing the plugin.
+
+The same actions are available headlessly — see [CLI](#cli).
+
+## Storage report
+
+**Settings → Storage report…** (or **Storage** in the status bar) shows where the space
+goes:
+
+- game mods per type, with counts, enabled/disabled split and total size;
+- app data: metadata cache, downloads, backups, app trash, logs, tools, bike-sound records
+  and unknown leftover folders;
+- free space for the mods and data volumes;
+- **Copy report** for a bug report, and **Refresh** after cleanup.
+
+Rows are proportional to their section, with exact byte counts in tooltips.
+
+## CLI
+
+The AppImage and source build accept:
+
+| Command | Purpose |
+| --- | --- |
+| `--scan` | Scan the mods folder and print a summary, then exit |
+| `--plugin-status` | Show the MXBMRP3 install state and latest version |
+| `--install-mxbmrp3` | Install or update the HUD plugin |
+| `--uninstall-mxbmrp3` | Remove the HUD plugin (settings kept) |
+| `--storage-report` | Print the storage report and exit |
+| `--config <path>` | Use a specific `appsettings.json` |
+| `--mods <folder>` | Override the mods folder for one run |
+| `--game <folder>` | Override the game install folder |
+| `--tab <key>` | Open on a specific mod type |
+| `--theme <name>` | Override the theme for one run |
+| `--help` | Show all options |
+
+Extra flags: `--from <mxbmrp3.zip>` installs a local HUD archive, `--remove-settings`
+also deletes the plugin's settings during uninstall, and `--json` makes
+`--storage-report` machine-readable.
+
+<details>
+<summary><strong>CLI examples</strong></summary>
 
 ```bash
-dotnet run --project src/MXBikesModManager -- --scan
-dotnet run --project src/MXBikesModManager -- --scan --mods "/path/to/…/MX Bikes/mods"
-dotnet run --project src/MXBikesModManager -- --theme midnight
-dotnet run --project src/MXBikesModManager -- --plugin-status
-dotnet run --project src/MXBikesModManager -- --install-mxbmrp3 --from ~/Downloads/mxbmrp3.zip
-dotnet run --project src/MXBikesModManager -- --storage-report
-dotnet run --project src/MXBikesModManager -- --help
+./MXBikesModManager-x86_64.AppImage --scan
+./MXBikesModManager-x86_64.AppImage --scan --mods "/path/to/…/MX Bikes/mods"
+./MXBikesModManager-x86_64.AppImage --plugin-status
+./MXBikesModManager-x86_64.AppImage --install-mxbmrp3 --from ~/Downloads/mxbmrp3.zip
+./MXBikesModManager-x86_64.AppImage --uninstall-mxbmrp3 --remove-settings
+./MXBikesModManager-x86_64.AppImage --storage-report --json
+./MXBikesModManager-x86_64.AppImage --theme midnight
 ```
 
-## Tests
+</details>
 
-```bash
-dotnet test
-```
+## Configuration
 
-157 tests cover scanning/pairing, name-based categories, toggling (including paired
-folders that were toggled outside the app and previews surviving a rename), installs
-(including zip-slip attempts, nested game layouts in archives and folders, type/subfolder
-suggestions and confirmation, rider-gear paint detection, paint targeting and backups),
-bulk actions, system-trash guards and category names with slashes, themes and icon
-resolution, smooth-scroll maths, the enabled/disabled filter and responsive-toolbar
-commands, TGA decoding (uncompressed + RLE), PiBoSo INI metadata, the metadata cache,
-Steam/Proton prefix and game-folder detection, the MXBMRP3 plugin installer, bike sound
-detection/install/removal (including untracked files found on disk), and the storage report.
+Settings live in `appsettings.json`. The lookup order is `--config <path>` → next to the
+AppImage/executable → current directory → repo root. The file is created on first launch;
+[`appsettings.example.json`](appsettings.example.json) is the tracked template.
 
-## Configuration (`appsettings.json`)
+Most things can be changed in the in-app **Settings** dialog. The file is for advanced
+cases: custom mod types/folders, category rules, theme defaults and release URLs.
 
-Lookup order: `--config <path>` → next to the AppImage/executable → current directory →
-repo root. The file is created automatically if it is missing.
-
-A sanitized template is tracked as [`appsettings.example.json`](appsettings.example.json).
-`appsettings.json` itself is gitignored and is created on first launch (or copy the
-example if you want to customise it before starting).
+<details>
+<summary><strong>Example configuration</strong></summary>
 
 ```json
 {
@@ -171,27 +239,13 @@ example if you want to customise it before starting).
     "autoDetect": true
   },
   "data": { "root": "data", "downloads": "downloads", "sounds": "sounds" },
-  "mods": {
-    "disabledSuffix": ".disabled",
-    "computeSizes": true
-  },
+  "mods": { "disabledSuffix": ".disabled", "computeSizes": true },
   "plugins": {
     "mxbmrp3": {
       "downloadUrl": "https://github.com/thomas4f/mxbmrp3/releases/latest/download/mxbmrp3.zip",
       "versionUrl": "https://github.com/thomas4f/mxbmrp3/releases/latest/download/mxbmrp3.cdx.json"
     }
   },
-  "modTypes": [
-    {
-      "key": "tracks",
-      "folder": "tracks",
-      "title": "Tracks",
-      "pairedFolder": true,
-      "installSubfolder": "Mods",
-      "scanSubfolders": [ "Mods", "motocross", "supercross", "supermoto", "enduro" ],
-      "categorizeBySubfolder": false
-    }
-  ],
   "ui": {
     "showPreviews": true,
     "hideDisabledByDefault": false,
@@ -202,122 +256,76 @@ example if you want to customise it before starting).
 }
 ```
 
-- `ui.theme` — one of `ember`, `midnight`, `forest`, `violet`, `mono`. Unknown values fall
-  back to `ember`.
-- `ui.smoothScrolling` — eased mouse-wheel scrolling in the mod grid (default `true`).
-- `ui.trashSourceAfterInstall` — default state of the install dialog’s “move source to
-  Trash” checkbox (default `true`).
+</details>
 
-- `modsRoot` — the game's mods folder inside the Proton prefix. Auto-detected when empty.
-- `installRoot` — the game installation folder (contains `mxbikes.exe` and `plugins/`).
-  Auto-detected from `appmanifest_<appId>.acf` when empty; `autoDetectInstallRoot` controls
-  the startup detection.
-- `data.downloads` — where downloaded plugin archives are cached (`data/downloads`).
-- `data.sounds` — sound-pack removal records (`data/sounds`); contains no game files.
-- `plugins.mxbmrp3.downloadUrl` / `versionUrl` — official release archive and release
-  metadata (CycloneDX) used by the HUD installer. Override only if the release moves.
-- `data.root` — relative paths resolve against the config file's folder, keeping
-  everything in the repo (or next to the AppImage).
-- `modTypes[].scanSubfolders` — subfolders to scan; `categorizeBySubfolder` turns them
-  into filter chips (used for Rider/Misc).
-- `modTypes[].icon` — icon key (`bike`, `track`, `tyre`, `rider`, `misc`, `paint`).
-- `modTypes[].categoryRules` — ordered regex rules on the mod name for chips (first match
-  wins), e.g. `{"name":"MX1 250/450","pattern":"^MX1OEM"}`. `defaultCategory` catches the
-  rest; leave it empty to keep them uncategorised.
-- `installSubfolder` — where installs go (tracks → `tracks/Mods`).
+Key settings:
 
-Everything can also be changed in the in-app **Settings** dialog.
+- `game.modsRoot` — the game's mods folder inside the Proton prefix; auto-detected.
+- `game.installRoot` — the game folder containing `mxbikes.exe` and `plugins/`;
+  auto-detected from `appmanifest_<appId>.acf`.
+- `data.*` — portable data folders (`cache`, `downloads`, `backups`, `trash`, `logs`,
+  `sounds`).
+- `ui.theme` — `ember`, `midnight`, `forest`, `violet` or `mono`.
+- `ui.hideDisabledByDefault` — start tabs on the **Enabled only** filter.
+- `ui.smoothScrolling` — eased mouse-wheel scrolling in the mod grid.
+- `ui.trashSourceAfterInstall` — default for the install dialog's Trash checkbox.
+- `modTypes[]` — custom type folders, subfolders, icons and category regex rules.
+- `plugins.mxbmrp3.*` — official HUD archive and metadata URLs; change only if the
+  release moves.
 
-## How enabling/disabling works
+<details>
+<summary><strong>Advanced configuration: mod types, categories and portable data</strong></summary>
 
+- `game.appId`, `game.name`, `game.launchUri` — used for Steam prefix detection and the
+  **Launch** button.
+- `game.autoDetect` — re-detect `modsRoot` on startup when it is empty.
+- `data.root` — relative paths resolve against the config file's folder, so config, cache,
+  downloads, backups, trash, logs and sound records stay next to the app (or the AppImage),
+  never in `~/.config`.
+- `mods.disabledSuffix` — suffix used for disabling (`".disabled"` by default).
+- `mods.computeSizes` — compute mod sizes while scanning.
+
+`modTypes` is fully configurable. Each entry maps a game folder to a tab:
+
+```json
+{
+  "key": "rider",
+  "folder": "rider",
+  "title": "Rider",
+  "icon": "rider",
+  "pairedFolder": false,
+  "installSubfolder": "",
+  "scanSubfolders": [ "riders", "helmets", "boots", "protections", "animations", "helmetcams", "fonts" ],
+  "categorizeBySubfolder": true,
+  "categoryRules": [],
+  "defaultCategory": ""
+}
 ```
-bikes/KTM_450SX.pkz        → bikes/KTM_450SX.pkz.disabled
-bikes/KTM_450SX/paints/…   → bikes/KTM_450SX.disabled/paints/…
-```
 
-This is a rename on the same filesystem — instant, reversible, and safe for multi-GB
-packs. If the game ever turns out to still scan disabled folders, remove that folder from
-`scanSubfolders`.
+- `scanSubfolders` — subfolders to scan. With `categorizeBySubfolder`, they become filter
+  chips (used by Rider/Misc).
+- `installSubfolder` — where new installs go (Tracks use `Mods`).
+- `icon` — `bike`, `track`, `tyre`, `rider`, `misc` or `paint`.
+- `categoryRules` — ordered regex rules on the mod name (first match wins), e.g.
+  `{ "name": "MX1 250/450", "pattern": "^MX1OEM" }`. `defaultCategory` catches the rest;
+  leave it empty to keep them uncategorised.
+- `pairedFolder` — rename a matching `<name>/` asset folder together with `<name>.pkz`
+  when toggling.
 
-> Close MX Bikes before toggling many mods; renaming files under a running game can
-> confuse its mod cache.
+</details>
 
-## HUD plugin (MXBMRP3)
+## Build and run
 
-[MXBMRP3](https://mxb-mods.com/mxbmrp3/) is an optional, widely used HUD plugin. The
-manager installs it from the official `mxbmrp3.zip` release archive — not from the Windows
-`.exe`/`.msi` installers, which would need Wine/Proton.
+<details>
+<summary><strong>Run from source, build the AppImage, tests</strong></summary>
 
-- Open **Settings → Game plugins → Manage…** (or the status-bar **HUD plugin** button).
-- Choose **Download the latest release**, a cached archive, or a `mxbmrp3.zip` you already
-  have.
-- Files go to `<installRoot>/plugins/mxbmrp3.dlo` and `plugins/mxbmrp3_data/`, including
-  the licence notices the upstream installer also ships there. The game's native
-  `proxy64.dlo`, `proxy_udp64.dlo` and `xinput64.dli` are never touched.
-- **Uninstall** backs up and removes `mxbmrp3.dlo`, `mxbmrp3_data/` and any leftover
-  `mxbmrp3_uninstall.exe` (left by the upstream Setup.exe). The plugin's own settings are
-  kept by default; tick **Also remove MXBMRP3's own settings, HUD profiles and logs** to
-  delete `Documents/PiBoSo/MX Bikes/mxbmrp3/` as well (backed up first). That folder belongs
-  to the plugin only — MX Bikes mods, saves and bike/gear profiles are untouched.
-- The previous version is backed up under `data/backups/mxbmrp3-…/`; your HUD settings in
-  `Documents/PiBoSo/MX Bikes/mxbmrp3/` are kept across installs and updates.
-- The installed version is read from the DLO's version resource, so an install made with
-  the upstream Setup.exe is recognised too.
-- Close MX Bikes before installing, updating or removing the plugin.
-
-Headless:
+Run from source:
 
 ```bash
-./MXBikesModManager-x86_64.AppImage --plugin-status
-./MXBikesModManager-x86_64.AppImage --install-mxbmrp3
-./MXBikesModManager-x86_64.AppImage --install-mxbmrp3 --from ~/Downloads/mxbmrp3.zip
-./MXBikesModManager-x86_64.AppImage --uninstall-mxbmrp3
-./MXBikesModManager-x86_64.AppImage --uninstall-mxbmrp3 --remove-settings
+dotnet run --project src/MXBikesModManager
 ```
 
-`--plugin-status` prints the game folder, plugins folder, installed/latest version, cached
-archive and settings path. Use `--game <folder>` to override the detected game install for
-one run.
-
-## Bike sounds
-
-Sound packs are not `mods/` entries — the game reads `sfx.cfg`, `engine.scl` and the WAVs
-from the bike's own folder. Drop the pack (folder, `.zip`, `.7z` or `.rar`) and choose
-**Bike sound** in the install dialog, then the bike. Packs containing `sfx.cfg`/
-`engine.scl` plus audio are detected automatically.
-
-- Files land in `mods/bikes/<bike>/`; a single wrapper folder is flattened, `paints/` and
-  README/licence docs are skipped, and replaced files are backed up.
-- The bike folder must already exist. Disabled bikes (`.disabled`) work too.
-- **Bikes tab → Bike sounds…** lists tracked packs. Each row has **Open folder** to jump to
-  the bike folder. Removing a pack deletes the files it added, restores the files it
-  replaced and deletes the record — paints, models and physics are untouched. Records
-  live in `data/sounds/`.
-- The same window also lists **Detected on disk** sound files that were not installed by
-  the manager (e.g. an older manual copy). Removal deletes only those `.wav`/`.scl`/
-  `sfx.cfg` files and warns that there are no backups for them.
-- Only packs installed through the manager are tracked automatically. Files you copied
-  into a bike folder manually are never guessed at or deleted without that explicit
-  Detected-on-disk action.
-
-## Storage report
-
-**Settings → Storage report…** or the status-bar **Storage** button shows:
-
-- Game mods: totals and per-type sizes, enabled/disabled counts and sizes.
-- App data: metadata cache, downloads, backups, app trash, logs, tools, bike-sound
-  records and any unknown leftover folders, with proportional bars and exact byte counts.
-- Free space for the mods and data volumes.
-- **Copy report** copies the text; use it in a bug report.
-
-Headless:
-
-```bash
-./MXBikesModManager-x86_64.AppImage --storage-report
-./MXBikesModManager-x86_64.AppImage --storage-report --json
-```
-
-## AppImage
+Build the AppImage:
 
 ```bash
 scripts/build-appimage.sh
@@ -325,97 +333,100 @@ scripts/build-appimage.sh
 ```
 
 The script publishes a self-contained `linux-x64` build, assembles an `AppDir` with a
-desktop entry and icon, and packages it with `appimagetool` (uses one from `PATH` or
-downloads it into `data/tools/`). AppRun forwards arguments, so `--scan` works too.
+desktop entry and icon, and packages it with `appimagetool` (from `PATH` or downloaded into
+`data/tools/`). AppRun forwards arguments, so `--scan` works too.
 
-When running the AppImage, put `appsettings.json` next to the `.AppImage` file (or pass
-`--config`) and the app writes its `data/` folder next to it as well.
-
-## Install from a source checkout
+Install from a source checkout:
 
 ```bash
 scripts/build-appimage.sh
 scripts/install-desktop.sh
 ```
 
-This copies the AppImage into `~/.local/opt/mxbikes-mod-manager/`, along with
-`appsettings.json` and `data/` when they exist in the source checkout. It installs the
-icon and a `.desktop` launcher, and refreshes the desktop/icon caches. No root is
-required. Fresh installations create `appsettings.json` and `data/` on first launch.
+This copies the AppImage to `~/.local/opt/mxbikes-mod-manager/`, installs the icon and
+launcher, and preserves existing config/data. `--uninstall` keeps config/data in a backup;
+`--purge` removes everything. See [`INSTALL.md`](INSTALL.md) for the full checklist.
 
-- `--appimage <path>` installs a different build.
-- `--uninstall` removes the launcher and AppImage and moves config/data to a timestamped backup.
-- `--purge` removes everything.
+Tests:
 
-See [`INSTALL.md`](INSTALL.md) for the full checklist, manual install and update notes.
+```bash
+dotnet test
+```
 
-Releases are published by the `Release` GitHub Actions workflow when a `v*` tag is pushed.
-It builds the AppImage, creates the download bundle and attaches both to the GitHub
-release. Live updates are intentionally not enabled yet.
+**157 tests** cover scanning/pairing, categories, toggling, installs (zip-slip, nested
+layouts, type/subfolder choices, paints and backups), bulk actions, trash guards, themes,
+icons, smooth scrolling, the enabled/disabled filter, TGA/INI parsing, the metadata cache,
+Steam/Proton detection, the HUD plugin, bike sounds (including untracked files) and the
+storage report.
 
-## Project layout
+When running the AppImage, place `appsettings.json` and `data/` next to the `.AppImage`
+file, or pass `--config`.
+
+</details>
+
+## Requirements
+
+- To build: .NET 10 SDK.
+- To run the AppImage: nothing else (self-contained).
+- MX Bikes installed through Steam/Proton and started at least once, so the prefix exists.
+- Internet access is only needed for the optional MXBMRP3 HUD download.
+
+## Project notes
+
+<details>
+<summary><strong>Technical notes, project layout and development</strong></summary>
+
+- `.pkz` files are containers: tracks (and some tyres) are normal ZIPs, so metadata and
+  cover art can be read without extracting. Bike packs are obfuscated PiBoSo containers,
+  so previews/metadata are skipped for those.
+- Previews are decoded in-process: TGA (uncompressed + RLE) by a small custom decoder,
+  PNG/JPEG/BMP/WebP by Avalonia/Skia.
+- Scans read ZIP central directories and file metadata, so ~200 mods / 13 GB scan in well
+  under a second after the metadata cache is warm.
+- Icons come from Bootstrap Icons (MIT), Phosphor Icons (MIT) and Font Awesome Free
+  (icons CC BY 4.0), plus a custom dirt-bike silhouette; all embedded as vector paths in
+  `AppIcons`.
+- Drag & drop diagnostics are written to `data/logs/app.log`.
+- On Wayland the app starts Avalonia's native backend, which supports file drag & drop
+  from native file managers. Set `MXB_FORCE_X11=1` to force XWayland if a compositor
+  misbehaves.
+
+Project layout:
 
 ```
 INSTALL.md                        desktop install / update checklist
 LICENSE                           MIT license
 THIRD-PARTY-NOTICES.md            dependency and icon licenses
 appsettings.example.json          tracked configuration template
-appsettings.json                  local config (gitignored, created on first launch)
 src/MXBikesModManager/
   Models/       config + mod entry models
   Services/     SteamLocator, ModScanner, PkzInspector, TgaDecoder,
                 ThumbnailService, InstallService, ToggleService, SystemTrashService,
                 PluginInstaller, BikeSoundService, StorageReportService,
                 MetadataCache, ConfigService, ThemeService, LogService
-  ViewModels/   MainWindowViewModel, ModTypeViewModel, ModItemViewModel, ThemeOptionViewModel
-  Behaviors/    SmoothScroll
+  ViewModels/   MainWindowViewModel, ModTypeViewModel, ModItemViewModel
   Views/        MainWindow, ModTypeView, Settings/InstallTarget/PluginInstall/
                 BikeSounds/StorageReport/Message dialogs
   Assets/       icon (svg/png/ico)
 tests/MXBikesModManager.Tests/    xUnit test suite
 scripts/build-appimage.sh         AppImage packaging
 scripts/install-desktop.sh        per-user desktop installer / uninstaller
-.github/workflows/ci.yml          tests + AppImage build on push/PR
-.github/workflows/release.yml     tag -> AppImage + download bundle release
+.github/workflows/                CI and release workflows
 data/                             runtime data (gitignored)
 ```
 
-## Notes
-
-- `.pkz` files are containers: tracks (and some tyres) are normal ZIPs, so their metadata
-  and cover art can be read without extracting anything. Bike packs are obfuscated
-  PiBoSo containers — metadata/preview is skipped for those.
-- Previews are decoded in-process: TGA (uncompressed + RLE) is handled by a small custom
-  decoder, PNG/JPEG/BMP/WebP by Avalonia/Skia.
-- Scans only read ZIP central directories and file metadata, so ~200 mods / 13 GB scan in
-  well under a second after the metadata cache is warm.
-- Icons are from [Bootstrap Icons](https://icons.getbootstrap.com/) (MIT),
-  [Phosphor Icons](https://phosphoricons.com/) (MIT) and
-  [Font Awesome Free](https://fontawesome.com/) (icons CC BY 4.0), plus a custom
-  dirt-bike silhouette traced from the user's reference image; all embedded as vector
-  path geometries in `AppIcons`.
-- Drag & drop diagnostics are written to `data/logs/app.log` (formats offered by the
-  file manager, dropped item count, and resolved local paths).
-- On Wayland sessions the app starts Avalonia's native Wayland backend, which supports
-  file drag & drop from native file managers (the XWayland path on Hyprland cannot).
-  Set `MXB_FORCE_X11=1` to force the XWayland backend if a compositor misbehaves.
-
-## Development
-
-GitHub Actions runs the test suite, verifies formatting, builds the AppImage and uploads
-it as a workflow artifact on every push and pull request.
-
-To publish a release, bump `<Version>` in `MXBikesModManager.csproj`, commit it, then
-push a matching tag:
+Releases are published by the `Release` workflow when a `v*` tag is pushed. The tag must
+match `<Version>` in `MXBikesModManager.csproj`:
 
 ```bash
-git tag v0.2.1
-git push origin v0.2.1
+git tag v0.2.6
+git push origin v0.2.6
 ```
 
-The `Release` workflow validates the tag/version, builds the AppImage, creates the
-`MXBikesModManager-0.2.1-linux-x86_64.tar.gz` bundle and attaches the assets plus
+The workflow runs tests, builds the AppImage and bundle, and attaches both plus
 `SHA256SUMS` to the GitHub release.
+
+</details>
 
 ## License
 
