@@ -263,15 +263,26 @@ public sealed partial class MainWindowViewModel : ObservableObject
             // Pass the current tab as a suggestion only; every install is confirmed in the dialog.
             var plan = _installer.Analyze(path, SelectedType?.Type.Key);
 
-            var paintBikes = _installer.GetPaintBikes();
-            var choice = await Interaction.PickInstallTypeAsync(plan, paintBikes);
+            var bikeFolders = _installer.GetBikeFolders();
+            var choice = await Interaction.PickInstallTypeAsync(plan, bikeFolders);
             if (choice is null)
             {
                 Status = $"Skipped {Path.GetFileName(path)}.";
                 continue;
             }
 
-            if (!string.IsNullOrWhiteSpace(choice.PaintBike))
+            if (!string.IsNullOrWhiteSpace(choice.SoundBike))
+            {
+                if (!_installer.FinalizeSound(plan, choice.SoundBike))
+                {
+                    var warning = string.Join(Environment.NewLine, plan.Warnings);
+                    await Interaction.ShowMessageAsync(
+                        $"Cannot install {Path.GetFileName(path)}",
+                        warning.Length > 0 ? warning : "No sound files were found.");
+                    continue;
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(choice.PaintBike))
             {
                 if (!_installer.FinalizePaint(plan, choice.PaintBike))
                 {
@@ -480,6 +491,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         await Interaction.ShowPluginManagerAsync(_config);
         RefreshPluginSummary();
+    }
+
+    [RelayCommand]
+    private async Task OpenBikeSounds()
+    {
+        await Interaction.ShowBikeSoundsAsync(_config);
     }
 
     [RelayCommand]

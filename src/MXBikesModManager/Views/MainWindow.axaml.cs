@@ -187,4 +187,10 @@ public partial class MainWindow : Window, IUiInteraction
         var window = new PluginInstallWindow(config, this);
         await window.ShowDialog(this);
     }
+
+    public async Task ShowBikeSoundsAsync(ConfigService config)
+    {
+        var window = new BikeSoundsWindow(config, this);
+        await window.ShowDialog(this);
+    }
 }

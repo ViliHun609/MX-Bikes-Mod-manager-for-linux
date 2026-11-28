@@ -37,6 +37,7 @@ public sealed class DataConfig
     public string Backups { get; set; } = "backups";
     public string Trash { get; set; } = "trash";
     public string Downloads { get; set; } = "downloads";
+    public string Sounds { get; set; } = "sounds";
 }
 
 /// <summary>Optional overrides for the game plugins offered by the manager.</summary>

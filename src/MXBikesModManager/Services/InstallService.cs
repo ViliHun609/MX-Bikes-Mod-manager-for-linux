@@ -42,6 +42,15 @@ public sealed class InstallPlan
     /// <summary>Paired bike folder (inside the bikes type folder) that receives the paints.</summary>
     public string? PaintBikeFolder { get; set; }
 
+    /// <summary>True when the pack is a bike sound mod (wav/scl/sfx.cfg).</summary>
+    public bool IsBikeSound { get; set; }
+
+    /// <summary>Paired bike folder that receives the sound files.</summary>
+    public string? SoundBikeFolder { get; set; }
+
+    /// <summary>Backup path for every destination that already existed (sound installs).</summary>
+    public Dictionary<string, string> BackupsByDestination { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Type guessed from the archive content, used to preselect the dialog.</summary>
     public string? DetectedTypeKey { get; set; }
 
@@ -64,7 +73,9 @@ public sealed class InstallPlan
     /// <summary>Human-readable destination used in status messages.</summary>
     public string TargetLabel => IsBikePaint && !string.IsNullOrWhiteSpace(PaintBikeFolder)
         ? $"paints for {PaintBikeFolder}"
-        : Type?.DisplayTitle ?? "mods";
+        : IsBikeSound && !string.IsNullOrWhiteSpace(SoundBikeFolder)
+            ? $"sound for {SoundBikeFolder}"
+            : Type?.DisplayTitle ?? "mods";
 }
 
 public sealed record InstallProgress(int Done, int Total, string Current);
@@ -93,11 +104,13 @@ public sealed class InstallService
 
     private readonly ConfigService _config;
     private readonly LogService _log;
+    private readonly BikeSoundService _sounds;
 
     public InstallService(ConfigService config)
     {
         _config = config;
         _log = config.Log;
+        _sounds = new BikeSoundService(config);
     }
 
     private string ModsRoot => _config.Config.Game.ModsRoot;
@@ -125,6 +138,16 @@ public sealed class InstallService
             }
 
             plan.IsFolderCopy = true;
+
+            if (LooksLikeBikeSound(folderSample))
+            {
+                plan.IsBikeSound = true;
+                plan.NeedsTypeChoice = true;
+                plan.DetectedKind = "bike sound pack (wav/scl/cfg)";
+                plan.SoundBikeFolder = SuggestPaintBike(sourcePath, GetBikeFolders());
+                return plan;
+            }
+
             plan.IsDirectCopy = true;
             plan.DetectedKind = "folder";
             plan.DetectedTypeKey = SuggestTypeKey(sourcePath, preferredTypeKey);
@@ -139,6 +162,16 @@ public sealed class InstallService
         }
 
         var extension = Path.GetExtension(sourcePath).ToLowerInvariant();
+        var fileName = Path.GetFileName(sourcePath).ToLowerInvariant();
+
+        if (extension is ".wav" or ".scl" || (extension == ".cfg" && fileName == "sfx.cfg"))
+        {
+            plan.IsDirectCopy = true;
+            plan.IsBikeSound = true;
+            plan.NeedsTypeChoice = true;
+            plan.DetectedKind = "bike sound file";
+            return plan;
+        }
 
         if (extension == ".pnt")
         {
@@ -197,6 +230,17 @@ public sealed class InstallService
         // deep (mods/rider/riders/..., MX Bikes/mods/rider/..., DownloadPack/mods/rider/...).
         var layout = DetectLayout(rawKeys);
 
+        // A pack with sfx.cfg/engine.scl and WAVs is a bike sound mod, not paint or a mod.
+        if (layout is null && LooksLikeBikeSound(relativeKeys))
+        {
+            plan.Entries.AddRange(mapped);
+            plan.IsBikeSound = true;
+            plan.NeedsTypeChoice = true;
+            plan.DetectedKind = "bike sound pack (wav/scl/cfg)";
+            plan.SoundBikeFolder = SuggestPaintBike(sourcePath, GetBikeFolders());
+            return plan;
+        }
+
         // Paint packs are .pnt files without a .pkz (often wrapped in a paints/ folder).
         // They use the bike picker, but only when this is not a rider/track/etc. layout.
         // Rider gear paints (rider/riders/.../paints) are normal layout files.
@@ -237,6 +281,9 @@ public sealed class InstallService
     {
         plan.IsBikePaint = false;
         plan.PaintBikeFolder = null;
+        plan.IsBikeSound = false;
+        plan.SoundBikeFolder = null;
+        plan.BackupsByDestination.Clear();
         plan.Type = type;
         plan.NeedsTypeChoice = false;
         plan.Files.Clear();
@@ -319,8 +366,8 @@ public sealed class InstallService
         CountOverwrites(plan);
     }
 
-    /// <summary>Bike folders (paired with a .pkz) that can receive paint jobs.</summary>
-    public IReadOnlyList<string> GetPaintBikes()
+    /// <summary>Bike folders (paired with a .pkz) that can receive paints or sound packs.</summary>
+    public IReadOnlyList<string> GetBikeFolders()
     {
         var bikes = ResolveType("bikes");
         if (bikes is null) return Array.Empty<string>();
@@ -339,6 +386,9 @@ public sealed class InstallService
             .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
+
+    /// <summary>Kept for existing callers; paints and sounds share the same bike list.</summary>
+    public IReadOnlyList<string> GetPaintBikes() => GetBikeFolders();
 
     /// <summary>Picks the bike whose name appears in the dropped file name, if there is an obvious match.</summary>
     public static string? SuggestPaintBike(string sourcePath, IEnumerable<string> bikes)
@@ -444,6 +494,8 @@ public sealed class InstallService
         plan.Type = ResolveType("bikes");
         plan.NeedsTypeChoice = false;
         plan.IsBikePaint = true;
+        plan.IsBikeSound = false;
+        plan.SoundBikeFolder = null;
         plan.PaintBikeFolder = bikeFolder;
         plan.Files.Clear();
         plan.Warnings.Clear();
@@ -526,6 +578,231 @@ public sealed class InstallService
         return plan.Files.Count > 0;
     }
 
+    /// <summary>
+    /// Targets a sound pack at bikes/&lt;bike&gt;/ (the folder the game reads sfx.cfg,
+    /// engine.scl and WAVs from). The bike folder must already exist.
+    /// </summary>
+    public bool FinalizeSound(InstallPlan plan, string bikeFolder)
+    {
+        plan.Type = ResolveType("bikes");
+        plan.NeedsTypeChoice = false;
+        plan.IsBikePaint = false;
+        plan.PaintBikeFolder = null;
+        plan.IsBikeSound = true;
+        plan.SoundBikeFolder = bikeFolder;
+        plan.Files.Clear();
+        plan.Warnings.Clear();
+        plan.BackupsByDestination.Clear();
+
+        if (plan.Type is null)
+        {
+            plan.Warnings.Add("The bikes mod type is not configured.");
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(bikeFolder) ||
+            bikeFolder.IndexOfAny(new[] { '/', '\\' }) >= 0 ||
+            bikeFolder is "." or "..")
+        {
+            plan.Warnings.Add("Invalid bike folder name.");
+            return false;
+        }
+
+        var bikeRoot = Path.Combine(ModsRoot, plan.Type.Folder, bikeFolder);
+        var suffix = _config.Config.Mods.DisabledSuffix;
+        if (!Directory.Exists(bikeRoot) && !string.IsNullOrEmpty(suffix) &&
+            Directory.Exists(bikeRoot + suffix))
+        {
+            bikeRoot += suffix;
+        }
+
+        if (!Directory.Exists(bikeRoot))
+        {
+            // Sound is additive inside an existing bike; there is nothing to drop it into.
+            plan.Warnings.Add($"Bike folder “{bikeFolder}” does not exist. Install the bike first.");
+            return false;
+        }
+
+        if (!IsInsideModsRoot(bikeRoot))
+        {
+            plan.Warnings.Add("Target path escapes the mods directory; aborted.");
+            return false;
+        }
+
+        if (plan.IsFolderCopy)
+        {
+            var keys = EnumerateFolderKeys(plan.SourcePath);
+            if (keys.Count == 0)
+            {
+                plan.Warnings.Add("The sound pack folder is empty.");
+                return false;
+            }
+
+            var commonRoot = GetCommonRoot(keys);
+            foreach (var key in keys)
+            {
+                if (HasTraversal(key)) continue;
+
+                var relative = StripCommonRoot(key, commonRoot);
+                if (!IsSoundPayload(relative)) continue;
+
+                var source = Path.Combine(
+                    plan.SourcePath, key.Replace('/', Path.DirectorySeparatorChar));
+                var destination = Path.Combine(
+                    bikeRoot, relative.Replace('/', Path.DirectorySeparatorChar));
+
+                if (!IsInsideFolder(bikeRoot, destination))
+                {
+                    plan.Warnings.Add($"Skipped unsafe path: {key}");
+                    continue;
+                }
+
+                plan.Files.Add(new PlannedFile
+                {
+                    EntryKey = key,
+                    SourcePath = source,
+                    DestinationPath = destination
+                });
+            }
+
+            // Let InstallFolderLayout copy each planned file to the bike root.
+            plan.IsLayoutFolder = true;
+        }
+        else if (plan.IsDirectCopy)
+        {
+            var name = Path.GetFileName(plan.SourcePath);
+            if (!IsSoundPayload(name))
+            {
+                plan.Warnings.Add($"{name} is not a sound file.");
+                return false;
+            }
+
+            var destination = Path.Combine(bikeRoot, name);
+            if (!IsInsideFolder(bikeRoot, destination))
+            {
+                plan.Warnings.Add("Target path escapes the bike folder; aborted.");
+                return false;
+            }
+
+            plan.Files.Add(new PlannedFile { EntryKey = name, DestinationPath = destination });
+        }
+        else
+        {
+            if (plan.Entries.Count == 0)
+            {
+                plan.Warnings.Add("The sound archive is empty.");
+                return false;
+            }
+
+            var keys = plan.Entries.Select(e => e.RelativeKey).ToList();
+            var commonRoot = GetCommonRoot(keys);
+
+            foreach (var entry in plan.Entries)
+            {
+                if (HasTraversal(entry.RelativeKey))
+                {
+                    plan.Warnings.Add($"Skipped unsafe path: {entry.RelativeKey}");
+                    continue;
+                }
+
+                var relative = StripCommonRoot(entry.RelativeKey, commonRoot);
+                if (!IsSoundPayload(relative)) continue;
+
+                var destination = Path.Combine(
+                    bikeRoot, relative.Replace('/', Path.DirectorySeparatorChar));
+
+                if (!IsInsideFolder(bikeRoot, destination))
+                {
+                    plan.Warnings.Add($"Skipped unsafe path: {entry.RelativeKey}");
+                    continue;
+                }
+
+                plan.Files.Add(new PlannedFile
+                {
+                    EntryKey = entry.RawKey,
+                    DestinationPath = destination
+                });
+            }
+        }
+
+        CountOverwrites(plan);
+
+        if (plan.Files.Count == 0)
+        {
+            plan.Warnings.Add("No sound files were found in the pack.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private static string StripCommonRoot(string key, string? commonRoot)
+    {
+        if (string.IsNullOrEmpty(commonRoot)) return key;
+        var prefix = commonRoot + "/";
+        return key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            ? key[prefix.Length..]
+            : key;
+    }
+
+    /// <summary>Copies sound payload files; skips paints and documentation.</summary>
+    private static bool IsSoundPayload(string relative)
+    {
+        if (string.IsNullOrWhiteSpace(relative)) return false;
+
+        var segments = relative.Split('/');
+        if (segments.Any(segment => string.Equals(segment, "paints", StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        var name = segments[^1];
+        var extension = Path.GetExtension(name).ToLowerInvariant();
+        if (extension is ".md" or ".txt") return false;
+
+        var stem = Path.GetFileNameWithoutExtension(name).ToLowerInvariant();
+        return stem is not ("readme" or "license" or "licence" or "changelog");
+    }
+
+    private static bool IsInsideFolder(string root, string path)
+    {
+        var fullRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var full = Path.GetFullPath(path);
+        return full.StartsWith(fullRoot, StringComparison.Ordinal);
+    }
+
+    private static bool LooksLikeBikeSound(IReadOnlyCollection<string> keys)
+    {
+        if (keys.Count == 0) return false;
+
+        var hasConfig = false;
+        var hasAudio = false;
+
+        foreach (var key in keys)
+        {
+            var name = Path.GetFileName(key).ToLowerInvariant();
+            var extension = Path.GetExtension(name);
+
+            // Paint files are not sound, but a pack may ship an ignored paints/ folder.
+            if (key.Split('/').Any(segment => string.Equals(segment, "paints", StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            // Bike model/physics or another mod type means this is not a sound-only pack.
+            if (extension is ".pkz" or ".map" or ".trh" or ".amb" or ".tyre" or ".pnt"
+                or ".engn" or ".edf" or ".geom" or ".hrc" or ".ini")
+            {
+                return false;
+            }
+
+            if (name == "sfx.cfg" || extension == ".scl") hasConfig = true;
+            if (extension is ".wav" or ".ogg") hasAudio = true;
+        }
+
+        return hasConfig && hasAudio;
+    }
+
     /// <summary>Drops everything up to a paints/ folder so paint packs land flat in the bike's paints dir.</summary>
     private static string PaintRelativePath(string key)
     {
@@ -593,16 +870,14 @@ public sealed class InstallService
             return new InstallResult { Success = false, Message = "The install plan is incomplete." };
         }
 
+        InstallResult result;
         try
         {
-            if (plan.IsLayoutFolder)
-            {
-                return await Task.Run(() => InstallFolderLayout(plan, progress, ct), ct);
-            }
-
-            return plan.IsDirectCopy
-                ? await Task.Run(() => InstallSingle(plan, progress, ct), ct)
-                : await Task.Run(() => InstallArchive(plan, progress, ct), ct);
+            result = plan.IsLayoutFolder
+                ? await Task.Run(() => InstallFolderLayout(plan, progress, ct), ct)
+                : plan.IsDirectCopy
+                    ? await Task.Run(() => InstallSingle(plan, progress, ct), ct)
+                    : await Task.Run(() => InstallArchive(plan, progress, ct), ct);
         }
         catch (OperationCanceledException)
         {
@@ -613,6 +888,22 @@ public sealed class InstallService
             _log.Error("Install failed", ex);
             return new InstallResult { Success = false, Message = $"Install failed: {ex.Message}" };
         }
+
+        if (result.Success && plan.IsBikeSound)
+        {
+            try
+            {
+                _sounds.SaveInstall(plan);
+            }
+            catch (Exception ex)
+            {
+                _log.Error("Could not record the sound pack for removal", ex);
+                result.Errors.Add(
+                    $"Files were installed, but the sound pack record could not be saved: {ex.Message}");
+            }
+        }
+
+        return result;
     }
 
     private InstallResult InstallSingle(InstallPlan plan, IProgress<InstallProgress>? progress, CancellationToken ct)
@@ -625,14 +916,14 @@ public sealed class InstallService
 
         if (plan.IsFolderCopy)
         {
-            if (Directory.Exists(planned.DestinationPath)) backups += Backup(planned.DestinationPath);
-            else if (File.Exists(planned.DestinationPath)) backups += Backup(planned.DestinationPath);
+            if (Directory.Exists(planned.DestinationPath)) backups += BackupForPlan(plan, planned.DestinationPath);
+            else if (File.Exists(planned.DestinationPath)) backups += BackupForPlan(plan, planned.DestinationPath);
             CopyDirectory(plan.SourcePath, planned.DestinationPath);
         }
         else
         {
             Directory.CreateDirectory(Path.GetDirectoryName(planned.DestinationPath)!);
-            if (File.Exists(planned.DestinationPath)) backups += Backup(planned.DestinationPath);
+            if (File.Exists(planned.DestinationPath)) backups += BackupForPlan(plan, planned.DestinationPath);
             File.Copy(plan.SourcePath, planned.DestinationPath, overwrite: true);
         }
 
@@ -668,7 +959,7 @@ public sealed class InstallService
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(planned.DestinationPath)!);
-                if (File.Exists(planned.DestinationPath)) backups += Backup(planned.DestinationPath);
+                if (File.Exists(planned.DestinationPath)) backups += BackupForPlan(plan, planned.DestinationPath);
 
                 File.Copy(source, planned.DestinationPath, overwrite: true);
                 done++;
@@ -711,8 +1002,8 @@ public sealed class InstallService
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                if (File.Exists(destination)) backups += Backup(destination);
-                else if (Directory.Exists(destination)) backups += Backup(destination);
+                if (File.Exists(destination)) backups += BackupForPlan(plan, destination);
+                else if (Directory.Exists(destination)) backups += BackupForPlan(plan, destination);
 
                 using var output = File.Create(destination);
                 input.CopyTo(output);
@@ -1136,7 +1427,32 @@ public sealed class InstallService
         plan.OverwriteCount = plan.Files.Count(f => File.Exists(f.DestinationPath) || Directory.Exists(f.DestinationPath));
     }
 
-    private int Backup(string path)
+    private int BackupForPlan(InstallPlan plan, string path)
+    {
+        var existed = File.Exists(path) || Directory.Exists(path);
+        var backup = BackupWithPath(path);
+
+        if (backup is null)
+        {
+            // A sound pack must never overwrite a bike file it cannot restore later.
+            if (plan.IsBikeSound && existed)
+            {
+                throw new IOException($"Could not back up “{path}”. The sound install was stopped.");
+            }
+
+            return 0;
+        }
+
+        if (plan.IsBikeSound)
+        {
+            plan.BackupsByDestination[path] = backup;
+        }
+
+        return 1;
+    }
+
+    /// <summary>Moves a replaced file/folder into data/backups and returns its new path.</summary>
+    private string? BackupWithPath(string path)
     {
         try
         {
@@ -1145,14 +1461,38 @@ public sealed class InstallService
             var target = Path.Combine(_config.Data.Backups, stamp, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
 
-            if (Directory.Exists(path)) Directory.Move(path, target);
-            else File.Move(path, target);
-            return 1;
+            if (Directory.Exists(path))
+            {
+                try
+                {
+                    Directory.Move(path, target);
+                }
+                catch (IOException)
+                {
+                    // Backups may live on another filesystem.
+                    CopyDirectory(path, target);
+                    Directory.Delete(path, recursive: true);
+                }
+            }
+            else
+            {
+                try
+                {
+                    File.Move(path, target);
+                }
+                catch (IOException)
+                {
+                    File.Copy(path, target, overwrite: true);
+                    File.Delete(path);
+                }
+            }
+
+            return target;
         }
         catch (Exception ex)
         {
             _log.Warn($"Could not back up {path}: {ex.Message}");
-            return 0;
+            return null;
         }
     }
 

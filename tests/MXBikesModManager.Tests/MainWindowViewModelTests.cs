@@ -35,6 +35,8 @@ public class MainWindowViewModelTests
         public Task<bool> ShowSettingsAsync(ConfigService config) => Task.FromResult(false);
 
         public Task ShowPluginManagerAsync(ConfigService config) => Task.CompletedTask;
+
+        public Task ShowBikeSoundsAsync(ConfigService config) => Task.CompletedTask;
     }
 
     private sealed class FakeTrashService : ITrashService
@@ -266,5 +268,47 @@ public class MainWindowViewModelTests
         Assert.NotNull(ui.Plan);
         Assert.True(ui.Plan!.HasGameLayout);
         Assert.True(File.Exists(Path.Combine(env.ModsRoot, "bikes", "Thing.pkz")));
+    }
+
+    [Fact]
+    public async Task Sound_install_choice_copies_files_and_records_the_pack()
+    {
+        using var env = new TestEnvironment();
+        var bike = "MX1OEM_2023_Yamaha_YZ450F";
+        env.MakeDirectory($"bikes/{bike}");
+
+        var zip = Path.Combine(env.Root, "sound.zip");
+        using (var archive = System.IO.Compression.ZipFile.Open(
+                   zip, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            foreach (var (name, content) in new[]
+                     {
+                         ("sfx.cfg", "sfx"),
+                         ("engine.scl", "scl"),
+                         ("idle.wav", "wav")
+                     })
+            {
+                using var stream = archive.CreateEntry(name).Open();
+                using var writer = new StreamWriter(stream);
+                writer.Write(content);
+            }
+        }
+
+        var ui = new FakeUi
+        {
+            Choice = new InstallChoice(env.Type("bikes"), null, SoundBike: bike)
+        };
+        var vm = new MainWindowViewModel(env.Config, ui, "bikes");
+        vm.Initialize();
+
+        await vm.InstallPathsAsync(new[] { zip });
+
+        var bikeRoot = Path.Combine(env.ModsRoot, "bikes", bike);
+        Assert.Equal("sfx", File.ReadAllText(Path.Combine(bikeRoot, "sfx.cfg")));
+        Assert.Equal("wav", File.ReadAllText(Path.Combine(bikeRoot, "idle.wav")));
+
+        var record = new BikeSoundService(env.Config).Load(bike);
+        Assert.NotNull(record);
+        Assert.Equal(3, record!.FileCount);
     }
 }

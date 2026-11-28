@@ -3,12 +3,13 @@ using MXBikesModManager.Services;
 
 namespace MXBikesModManager.ViewModels;
 
-/// <summary>Install destination chosen in the dialog. <see cref="PaintBike"/> targets a bike folder.</summary>
+/// <summary>Install destination chosen in the dialog. <see cref="PaintBike"/> / <see cref="SoundBike"/> target a bike folder.</summary>
 public sealed record InstallChoice(
     ModTypeConfig Type,
     string? Subfolder,
     string? PaintBike = null,
-    bool TrashSource = false);
+    bool TrashSource = false,
+    string? SoundBike = null);
 
 /// <summary>Everything the view model needs from the window: pickers and dialogs.</summary>
 public interface IUiInteraction
@@ -19,4 +20,5 @@ public interface IUiInteraction
     Task ShowMessageAsync(string title, string message);
     Task<bool> ShowSettingsAsync(ConfigService config);
     Task ShowPluginManagerAsync(ConfigService config);
+    Task ShowBikeSoundsAsync(ConfigService config);
 }

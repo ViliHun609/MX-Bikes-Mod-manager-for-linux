@@ -36,9 +36,9 @@
       </ListBox.ItemTemplate>
     </ListBox>
 
-    <StackPanel x:Name="PaintPanel" Spacing="6" IsVisible="False">
-      <TextBlock Text="Which bike is this paint for?" Classes="muted" FontSize="12" />
-      <AutoCompleteBox x:Name="PaintBikeBox"
+    <StackPanel x:Name="BikePanel" Spacing="6" IsVisible="False">
+      <TextBlock x:Name="BikeLabel" Text="Which bike is this paint for?" Classes="muted" FontSize="12" />
+      <AutoCompleteBox x:Name="BikeBox"
                        PlaceholderText="Start typing a bike name…"
                        FilterMode="Contains"
                        MinimumPrefixLength="1" />

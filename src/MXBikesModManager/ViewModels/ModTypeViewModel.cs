@@ -62,6 +62,10 @@ public sealed partial class ModTypeViewModel : ObservableObject
     public Geometry IconGeometry => AppIcons.Resolve(Type.Icon);
     public bool HasCategories => Categories.Count > 1;
 
+    public bool IsBikes =>
+        string.Equals(Type.Key, "bikes", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Type.Folder, "bikes", StringComparison.OrdinalIgnoreCase);
+
     [ObservableProperty]
     private string _searchText = string.Empty;
 

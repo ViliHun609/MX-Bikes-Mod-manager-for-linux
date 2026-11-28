@@ -25,6 +25,8 @@
 
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
                     IsVisible="{Binding !IsCompact}">
+          <Button Content="Bike sounds…" Command="{Binding Owner.OpenBikeSoundsCommand}"
+                  IsVisible="{Binding IsBikes}" ToolTip.Tip="Manage installed bike sound packs" />
           <Button Content="Select all" Command="{Binding SelectAllCommand}" />
           <Button Content="Clear" Command="{Binding ClearSelectionCommand}" />
           <Button Classes="primary" Content="Enable" Command="{Binding Owner.EnableSelectedCommand}" />
@@ -50,6 +52,8 @@
               <MenuItem Header="Disabled only" Command="{Binding SetEnabledFilterCommand}" CommandParameter="Disabled only" />
             </MenuItem>
             <Separator />
+            <MenuItem Header="Bike sounds…" Command="{Binding Owner.OpenBikeSoundsCommand}"
+                      IsVisible="{Binding IsBikes}" />
             <MenuItem Header="Select all" Command="{Binding SelectAllCommand}" />
             <MenuItem Header="Clear selection" Command="{Binding ClearSelectionCommand}" />
             <Separator />

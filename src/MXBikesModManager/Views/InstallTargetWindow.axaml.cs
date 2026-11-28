@@ -9,9 +9,10 @@ namespace MXBikesModManager.Views;
 public partial class InstallTargetWindow : Window
 {
     private const string PaintTypeKey = "bike-paint";
+    private const string SoundTypeKey = "bike-sound";
 
     private readonly List<ModTypeConfig> _types = new();
-    private readonly IReadOnlyList<string> _paintBikes = Array.Empty<string>();
+    private readonly IReadOnlyList<string> _bikeFolders = Array.Empty<string>();
     private readonly InstallPlan? _plan;
     private ModTypeConfig? _bikeType;
 
@@ -23,27 +24,33 @@ public partial class InstallTargetWindow : Window
     public InstallTargetWindow(
         InstallPlan plan,
         IEnumerable<ModTypeConfig> types,
-        IReadOnlyList<string>? paintBikes = null,
+        IReadOnlyList<string>? bikeFolders = null,
         bool trashSourceDefault = true) : this()
     {
         _plan = plan;
         _types.AddRange(types);
         _bikeType = _types.FirstOrDefault(t => string.Equals(t.Key, "bikes", StringComparison.OrdinalIgnoreCase));
-        _paintBikes = paintBikes ?? Array.Empty<string>();
+        _bikeFolders = bikeFolders ?? Array.Empty<string>();
 
         TrashSourceCheck.IsChecked = trashSourceDefault;
 
         FileText.Text = Path.GetFileName(plan.SourcePath);
-        KindText.Text = plan.IsBikePaint
+        KindText.Text = plan.IsBikeSound
             ? $"Detected: {plan.DetectedKind} · choose the bike it belongs to"
-            : $"Detected: {plan.DetectedKind} · {DescribeCount(plan)}";
+            : plan.IsBikePaint
+                ? $"Detected: {plan.DetectedKind} · choose the bike it belongs to"
+                : $"Detected: {plan.DetectedKind} · {DescribeCount(plan)}";
 
-        PaintBikeBox.ItemsSource = _paintBikes;
+        BikeBox.ItemsSource = _bikeFolders;
 
         var options = BuildOptions();
         TypeList.ItemsSource = options;
 
-        if (plan.IsBikePaint)
+        if (plan.IsBikeSound)
+        {
+            TypeList.SelectedItem = options.FirstOrDefault(o => o.Key == SoundTypeKey);
+        }
+        else if (plan.IsBikePaint)
         {
             TypeList.SelectedItem = options.FirstOrDefault(o => o.Key == PaintTypeKey);
         }
@@ -58,7 +65,7 @@ public partial class InstallTargetWindow : Window
 
         ApplySelection(TypeList.SelectedItem as ModTypeConfig);
 
-        PaintBikeBox.PropertyChanged += (_, e) =>
+        BikeBox.PropertyChanged += (_, e) =>
         {
             if (e.Property == AutoCompleteBox.TextProperty &&
                 TypeList.SelectedItem is ModTypeConfig selected)
@@ -81,9 +88,9 @@ public partial class InstallTargetWindow : Window
             WarningText.Text = string.Join(Environment.NewLine, plan.Warnings);
             WarningText.IsVisible = true;
         }
-        else if (plan.IsBikePaint && _paintBikes.Count == 0)
+        else if ((plan.IsBikePaint || plan.IsBikeSound) && _bikeFolders.Count == 0)
         {
-            ShowWarning("No bike folders were found in mods/bikes. Install the bike first, then add paints.");
+            ShowWarning("No bike folders were found in mods/bikes. Install the bike first, then add paints or sounds.");
         }
     }
 
@@ -99,8 +106,8 @@ public partial class InstallTargetWindow : Window
     {
         var options = new List<ModTypeConfig>();
 
-        // Put the destinations the app can reason about first, paint right after bikes.
-        var order = new[] { "bikes", PaintTypeKey, "rider", "tyres", "tracks", "misc" };
+        // Put the destinations the app can reason about first, paint/sound right after bikes.
+        var order = new[] { "bikes", PaintTypeKey, SoundTypeKey, "rider", "tyres", "tracks", "misc" };
         foreach (var key in order)
         {
             if (key == PaintTypeKey)
@@ -113,6 +120,21 @@ public partial class InstallTargetWindow : Window
                         Folder = "bikes/<bike>/paints",
                         Title = "Bike paint",
                         Icon = "paint"
+                    });
+                }
+                continue;
+            }
+
+            if (key == SoundTypeKey)
+            {
+                if (_bikeType is not null)
+                {
+                    options.Add(new ModTypeConfig
+                    {
+                        Key = SoundTypeKey,
+                        Folder = "bikes/<bike>",
+                        Title = "Bike sound",
+                        Icon = "sound"
                     });
                 }
                 continue;
@@ -133,18 +155,25 @@ public partial class InstallTargetWindow : Window
         if (type is null) return;
 
         var isPaint = IsPaint(type);
-        PaintPanel.IsVisible = isPaint;
+        var isSound = IsSound(type);
+        var usesBike = isPaint || isSound;
 
-        if (isPaint && string.IsNullOrWhiteSpace(PaintBikeBox.Text) && _plan is not null)
+        BikePanel.IsVisible = usesBike;
+        BikeLabel.Text = isSound
+            ? "Which bike is this sound for?"
+            : "Which bike is this paint for?";
+
+        if (usesBike && string.IsNullOrWhiteSpace(BikeBox.Text) && _plan is not null)
         {
             var suggested = _plan.PaintBikeFolder
-                            ?? InstallService.SuggestPaintBike(_plan.SourcePath, _paintBikes);
-            if (!string.IsNullOrWhiteSpace(suggested)) PaintBikeBox.Text = suggested;
+                            ?? _plan.SoundBikeFolder
+                            ?? InstallService.SuggestPaintBike(_plan.SourcePath, _bikeFolders);
+            if (!string.IsNullOrWhiteSpace(suggested)) BikeBox.Text = suggested;
         }
 
-        var subfolders = isPaint ? new List<string>() : GetSubfolders(type);
+        var subfolders = usesBike ? new List<string>() : GetSubfolders(type);
 
-        if (!isPaint &&
+        if (!usesBike &&
             _plan is { HasGameLayout: true, LayoutSubfolder: { } layoutSubfolder } &&
             string.Equals(type.Key, _plan.LayoutTypeKey, StringComparison.OrdinalIgnoreCase) &&
             !subfolders.Contains(layoutSubfolder, StringComparer.OrdinalIgnoreCase))
@@ -154,7 +183,7 @@ public partial class InstallTargetWindow : Window
 
         SubfolderPanel.IsVisible = subfolders.Count > 0;
 
-        if (!isPaint && subfolders.Count > 0)
+        if (!usesBike && subfolders.Count > 0)
         {
             SubfolderBox.ItemsSource = subfolders;
 
@@ -172,7 +201,7 @@ public partial class InstallTargetWindow : Window
                 SubfolderBox.Text = suggested ?? type.InstallSubfolder;
             }
         }
-        else if (!isPaint)
+        else if (!usesBike)
         {
             SubfolderBox.Text = string.Empty;
         }
@@ -206,12 +235,13 @@ public partial class InstallTargetWindow : Window
 
     private void UpdateTarget(ModTypeConfig type)
     {
-        if (IsPaint(type))
+        if (IsPaint(type) || IsSound(type))
         {
-            var bike = PaintBikeBox.Text?.Trim();
+            var bike = BikeBox.Text?.Trim();
+            var suffix = IsSound(type) ? string.Empty : "/paints";
             TargetText.Text = string.IsNullOrWhiteSpace(bike)
-                ? "Target: bikes/<bike>/paints/"
-                : $"Target: bikes/{bike}/paints/";
+                ? $"Target: bikes/<bike>{suffix}/"
+                : $"Target: bikes/{bike}{suffix}/";
             return;
         }
 
@@ -243,6 +273,9 @@ public partial class InstallTargetWindow : Window
     private static bool IsPaint(ModTypeConfig type) =>
         string.Equals(type.Key, PaintTypeKey, StringComparison.OrdinalIgnoreCase);
 
+    private static bool IsSound(ModTypeConfig type) =>
+        string.Equals(type.Key, SoundTypeKey, StringComparison.OrdinalIgnoreCase);
+
     private void OnTypeChanged(object? sender, SelectionChangedEventArgs e)
     {
         ApplySelection(TypeList.SelectedItem as ModTypeConfig);
@@ -252,7 +285,7 @@ public partial class InstallTargetWindow : Window
     {
         if (TypeList.SelectedItem is not ModTypeConfig type) return;
 
-        if (IsPaint(type))
+        if (IsPaint(type) || IsSound(type))
         {
             if (_bikeType is null)
             {
@@ -260,16 +293,18 @@ public partial class InstallTargetWindow : Window
                 return;
             }
 
-            var typed = PaintBikeBox.Text?.Trim() ?? string.Empty;
+            var typed = BikeBox.Text?.Trim() ?? string.Empty;
             if (typed.Length == 0)
             {
-                ShowWarning("Choose the bike this paint belongs to.");
+                ShowWarning(IsSound(type)
+                    ? "Choose the bike this sound belongs to."
+                    : "Choose the bike this paint belongs to.");
                 return;
             }
 
-            var bike = _paintBikes.FirstOrDefault(b =>
+            var bike = _bikeFolders.FirstOrDefault(b =>
                            string.Equals(b, typed, StringComparison.OrdinalIgnoreCase))
-                       ?? _paintBikes.FirstOrDefault(b =>
+                       ?? _bikeFolders.FirstOrDefault(b =>
                            b.Contains(typed, StringComparison.OrdinalIgnoreCase));
 
             if (bike is null)
@@ -278,7 +313,13 @@ public partial class InstallTargetWindow : Window
                 return;
             }
 
-            Close(new InstallChoice(_bikeType, null, bike, TrashSourceCheck.IsChecked == true));
+            var sound = IsSound(type);
+            Close(new InstallChoice(
+                _bikeType,
+                null,
+                sound ? null : bike,
+                TrashSourceCheck.IsChecked == true,
+                sound ? bike : null));
             return;
         }
 

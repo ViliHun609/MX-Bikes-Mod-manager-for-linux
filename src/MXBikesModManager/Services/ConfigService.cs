@@ -11,10 +11,11 @@ public sealed class DataPaths
     public required string Backups { get; init; }
     public required string Trash { get; init; }
     public required string Downloads { get; init; }
+    public required string Sounds { get; init; }
 
     public void EnsureCreated()
     {
-        foreach (var dir in new[] { Root, Cache, Logs, Backups, Trash, Downloads })
+        foreach (var dir in new[] { Root, Cache, Logs, Backups, Trash, Downloads, Sounds })
         {
             Directory.CreateDirectory(dir);
         }
@@ -205,7 +206,8 @@ public sealed class ConfigService
             Logs = Sub(Config.Data.Logs),
             Backups = Sub(Config.Data.Backups),
             Trash = Sub(Config.Data.Trash),
-            Downloads = Sub(Config.Data.Downloads)
+            Downloads = Sub(Config.Data.Downloads),
+            Sounds = Sub(Config.Data.Sounds)
         };
     }
 

@@ -66,6 +66,12 @@ Release page:
   which bike it belongs to (with a searchable bike picker, pre-filled when the bike name
   is in the file name) and installs it to `bikes/<bike>/paints/`. If the detection is
   wrong you can send it to Bikes, Rider, Tyres, Tracks or Misc instead.
+- **Bike sounds** — sound packs (`sfx.cfg`, `engine.scl`, `.wav`) dropped as a folder,
+  `.zip`, `.7z` or `.rar` are detected automatically. Choose **Bike sound**, pick the
+  bike, and the files land in its folder root where the game reads them. Paints and docs
+  are skipped, replaced files are backed up, and each install is recorded so **Bike
+  sounds…** can remove it later — deleting the added files and restoring the replaced
+  ones without touching paints, models or physics.
 - **HUD plugin (MXBMRP3)** — optional one-click install/update/remove of the widely used
   [MXBMRP3 HUD](https://mxb-mods.com/mxbmrp3/) in the game's `plugins/` folder, from the
   official `mxbmrp3.zip` release (MIT). It verifies the published SHA-256 when available,
@@ -129,15 +135,15 @@ dotnet run --project src/MXBikesModManager -- --help
 dotnet test
 ```
 
-143 tests cover scanning/pairing, name-based categories, toggling (including paired
+150 tests cover scanning/pairing, name-based categories, toggling (including paired
 folders that were toggled outside the app and previews surviving a rename), installs
 (including zip-slip attempts, nested game layouts in archives and folders, type/subfolder
 suggestions and confirmation, rider-gear paint detection, paint targeting and backups),
 bulk actions, system-trash guards and category names with slashes, themes and icon
 resolution, smooth-scroll maths, the enabled/disabled filter and responsive-toolbar
 commands, TGA decoding (uncompressed + RLE), PiBoSo INI metadata, the metadata cache,
-Steam/Proton prefix and game-folder detection, and the MXBMRP3 plugin installer (archive
-selection, zip-slip, backups, uninstall and version detection).
+Steam/Proton prefix and game-folder detection, the MXBMRP3 plugin installer, and bike
+sound detection/install/removal.
 
 ## Configuration (`appsettings.json`)
 
@@ -159,7 +165,7 @@ example if you want to customise it before starting).
     "launchUri": "steam://rungameid/655500",
     "autoDetect": true
   },
-  "data": { "root": "data", "downloads": "downloads" },
+  "data": { "root": "data", "downloads": "downloads", "sounds": "sounds" },
   "mods": {
     "disabledSuffix": ".disabled",
     "computeSizes": true
@@ -202,6 +208,7 @@ example if you want to customise it before starting).
   Auto-detected from `appmanifest_<appId>.acf` when empty; `autoDetectInstallRoot` controls
   the startup detection.
 - `data.downloads` — where downloaded plugin archives are cached (`data/downloads`).
+- `data.sounds` — sound-pack removal records (`data/sounds`); contains no game files.
 - `plugins.mxbmrp3.downloadUrl` / `versionUrl` — official release archive and release
   metadata (CycloneDX) used by the HUD installer. Override only if the release moves.
 - `data.root` — relative paths resolve against the config file's folder, keeping
@@ -267,6 +274,22 @@ Headless:
 archive and settings path. Use `--game <folder>` to override the detected game install for
 one run.
 
+## Bike sounds
+
+Sound packs are not `mods/` entries — the game reads `sfx.cfg`, `engine.scl` and the WAVs
+from the bike's own folder. Drop the pack (folder, `.zip`, `.7z` or `.rar`) and choose
+**Bike sound** in the install dialog, then the bike. Packs containing `sfx.cfg`/
+`engine.scl` plus audio are detected automatically.
+
+- Files land in `mods/bikes/<bike>/`; a single wrapper folder is flattened, `paints/` and
+  README/licence docs are skipped, and replaced files are backed up.
+- The bike folder must already exist. Disabled bikes (`.disabled`) work too.
+- **Bikes tab → Bike sounds…** lists tracked packs. Removing one deletes the files it
+  added, restores the files it replaced and deletes the record — paints, models and
+  physics are untouched. Records live in `data/sounds/`.
+- Only packs installed through the manager are tracked. Files you copied into a bike
+  folder manually are never guessed at or deleted.
+
 ## AppImage
 
 ```bash
@@ -315,10 +338,12 @@ src/MXBikesModManager/
   Models/       config + mod entry models
   Services/     SteamLocator, ModScanner, PkzInspector, TgaDecoder,
                 ThumbnailService, InstallService, ToggleService, SystemTrashService,
-                PluginInstaller, MetadataCache, ConfigService, ThemeService, LogService
+                PluginInstaller, BikeSoundService, MetadataCache, ConfigService,
+                ThemeService, LogService
   ViewModels/   MainWindowViewModel, ModTypeViewModel, ModItemViewModel, ThemeOptionViewModel
   Behaviors/    SmoothScroll
-  Views/        MainWindow, ModTypeView, Settings/InstallTarget/PluginInstall/Message dialogs
+  Views/        MainWindow, ModTypeView, Settings/InstallTarget/PluginInstall/
+                BikeSounds/Message dialogs
   Assets/       icon (svg/png/ico)
 tests/MXBikesModManager.Tests/    xUnit test suite
 scripts/build-appimage.sh         AppImage packaging
