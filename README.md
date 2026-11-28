@@ -3,6 +3,16 @@
 [![CI](https://github.com/ViliHun609/MX-Bikes-Mod-manager-for-linux/actions/workflows/ci.yml/badge.svg)](https://github.com/ViliHun609/MX-Bikes-Mod-manager-for-linux/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/ViliHun609/MX-Bikes-Mod-manager-for-linux)](https://github.com/ViliHun609/MX-Bikes-Mod-manager-for-linux/releases/latest)
 
+> [!WARNING]
+>
+> This project is **100% vibe coded,** the only human in the project is my vision of how should a mod manager work for MX Bikes and the basics of what is the right technical approach on each new feature.
+>
+> But the code is always tested multiple times before a new release by multiple AI models. 
+>
+> Other than that I'm prompting AI to make this project and I have not read a single line of code. 
+>
+> 
+
 A native Linux desktop companion for [MX Bikes](https://store.steampowered.com/app/655500/).
 It manages the game's mods folder directly inside the Proton prefix, adds bike paints and
 sound packs, installs the MXBMRP3 HUD, and keeps the whole install tidy — without Wine, a
