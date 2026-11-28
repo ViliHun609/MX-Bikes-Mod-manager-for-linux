@@ -101,6 +101,10 @@ Release page:
 - **Auto-detection** — finds the Proton prefix via `libraryfolders.vdf` across native Steam
   and Flatpak libraries, and the game install folder via `appmanifest_<appId>.acf`; manual
   folder pickers if that fails.
+- **Storage report** — **Settings → Storage report…** (or **Storage** in the status bar)
+  shows the size of the game mods per type, plus cache, downloads, backups, app trash,
+  logs, tools, bike-sound records and unknown leftovers, with free space for both volumes.
+  **Copy report** produces plain text; `--storage-report [--json]` does the same headlessly.
 - **Portable** — config, cache, downloads, backups and logs all live inside this repo
   (or next to the AppImage), never in `~/.config`.
 - **AppImage build** with `scripts/build-appimage.sh`.
@@ -126,6 +130,7 @@ dotnet run --project src/MXBikesModManager -- --scan --mods "/path/to/…/MX Bik
 dotnet run --project src/MXBikesModManager -- --theme midnight
 dotnet run --project src/MXBikesModManager -- --plugin-status
 dotnet run --project src/MXBikesModManager -- --install-mxbmrp3 --from ~/Downloads/mxbmrp3.zip
+dotnet run --project src/MXBikesModManager -- --storage-report
 dotnet run --project src/MXBikesModManager -- --help
 ```
 
@@ -135,15 +140,14 @@ dotnet run --project src/MXBikesModManager -- --help
 dotnet test
 ```
 
-150 tests cover scanning/pairing, name-based categories, toggling (including paired
+154 tests cover scanning/pairing, name-based categories, toggling (including paired
 folders that were toggled outside the app and previews surviving a rename), installs
 (including zip-slip attempts, nested game layouts in archives and folders, type/subfolder
 suggestions and confirmation, rider-gear paint detection, paint targeting and backups),
 bulk actions, system-trash guards and category names with slashes, themes and icon
-resolution, smooth-scroll maths, the enabled/disabled filter and responsive-toolbar
-commands, TGA decoding (uncompressed + RLE), PiBoSo INI metadata, the metadata cache,
-Steam/Proton prefix and game-folder detection, the MXBMRP3 plugin installer, and bike
-sound detection/install/removal.
+resolution, smooth-scroll maths, TGA decoding (uncompressed + RLE), PiBoSo INI metadata,
+the metadata cache, Steam/Proton prefix and game-folder detection, the MXBMRP3 plugin
+installer, bike sound detection/install/removal and the storage report.
 
 ## Configuration (`appsettings.json`)
 
@@ -290,6 +294,23 @@ from the bike's own folder. Drop the pack (folder, `.zip`, `.7z` or `.rar`) and 
 - Only packs installed through the manager are tracked. Files you copied into a bike
   folder manually are never guessed at or deleted.
 
+## Storage report
+
+**Settings → Storage report…** or the status-bar **Storage** button shows:
+
+- Game mods: totals and per-type sizes, enabled/disabled counts and sizes.
+- App data: metadata cache, downloads, backups, app trash, logs, tools, bike-sound
+  records and any unknown leftover folders, with proportional bars and exact byte counts.
+- Free space for the mods and data volumes.
+- **Copy report** copies the text; use it in a bug report.
+
+Headless:
+
+```bash
+./MXBikesModManager-x86_64.AppImage --storage-report
+./MXBikesModManager-x86_64.AppImage --storage-report --json
+```
+
 ## AppImage
 
 ```bash
@@ -338,12 +359,12 @@ src/MXBikesModManager/
   Models/       config + mod entry models
   Services/     SteamLocator, ModScanner, PkzInspector, TgaDecoder,
                 ThumbnailService, InstallService, ToggleService, SystemTrashService,
-                PluginInstaller, BikeSoundService, MetadataCache, ConfigService,
-                ThemeService, LogService
+                PluginInstaller, BikeSoundService, StorageReportService,
+                MetadataCache, ConfigService, ThemeService, LogService
   ViewModels/   MainWindowViewModel, ModTypeViewModel, ModItemViewModel, ThemeOptionViewModel
   Behaviors/    SmoothScroll
   Views/        MainWindow, ModTypeView, Settings/InstallTarget/PluginInstall/
-                BikeSounds/Message dialogs
+                BikeSounds/StorageReport/Message dialogs
   Assets/       icon (svg/png/ico)
 tests/MXBikesModManager.Tests/    xUnit test suite
 scripts/build-appimage.sh         AppImage packaging

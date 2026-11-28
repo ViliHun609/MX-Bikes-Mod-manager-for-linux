@@ -37,6 +37,8 @@ public class MainWindowViewModelTests
         public Task ShowPluginManagerAsync(ConfigService config) => Task.CompletedTask;
 
         public Task ShowBikeSoundsAsync(ConfigService config) => Task.CompletedTask;
+
+        public Task ShowStorageReportAsync(ConfigService config) => Task.CompletedTask;
     }
 
     private sealed class FakeTrashService : ITrashService

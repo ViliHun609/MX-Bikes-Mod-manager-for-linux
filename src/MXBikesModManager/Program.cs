@@ -19,6 +19,11 @@ internal static class Program
             return CliRunner.RunPlugin(cli);
         }
 
+        if (cli.Mode == CliMode.StorageReport)
+        {
+            return CliRunner.RunStorageReport(cli);
+        }
+
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         return 0;
     }

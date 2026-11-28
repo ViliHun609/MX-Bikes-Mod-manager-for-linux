@@ -21,4 +21,5 @@ public interface IUiInteraction
     Task<bool> ShowSettingsAsync(ConfigService config);
     Task ShowPluginManagerAsync(ConfigService config);
     Task ShowBikeSoundsAsync(ConfigService config);
+    Task ShowStorageReportAsync(ConfigService config);
 }

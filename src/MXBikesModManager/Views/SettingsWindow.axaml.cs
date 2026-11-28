@@ -204,6 +204,20 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private async void OnStorageReport(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var window = new StorageReportWindow(_config, this);
+            await window.ShowDialog(this);
+        }
+        catch (Exception ex)
+        {
+            _config.Log.Error("Could not open the storage report", ex);
+            ShowWarning($"Could not open the storage report: {ex.Message}");
+        }
+    }
+
     private void OnSave(object? sender, RoutedEventArgs e)
     {
         var path = ModsRootBox.Text?.Trim() ?? string.Empty;

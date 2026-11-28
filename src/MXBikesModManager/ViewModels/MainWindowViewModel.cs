@@ -500,6 +500,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task OpenStorageReport()
+    {
+        await Interaction.ShowStorageReportAsync(_config);
+    }
+
+    [RelayCommand]
     private void OpenModsFolder()
     {
         if (HasModsFolder) OpenPath(ModsRoot);

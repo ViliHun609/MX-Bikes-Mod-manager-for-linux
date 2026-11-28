@@ -124,6 +124,14 @@
               <TextBlock Text="Data folder" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
+          <Button Classes="ghost" Command="{Binding OpenStorageReportCommand}"
+                  ToolTip.Tip="Storage usage report">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <Path Data="{x:Static services:AppIcons.StorageIcon}" Width="13" Height="13" Stretch="Uniform"
+                    Fill="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+              <TextBlock Text="Storage" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
           <Button Classes="ghost" Command="{Binding OpenLogsCommand}">
             <StackPanel Orientation="Horizontal" Spacing="5">
               <Path Data="{x:Static services:AppIcons.LogsIcon}" Width="13" Height="13" Stretch="Uniform"

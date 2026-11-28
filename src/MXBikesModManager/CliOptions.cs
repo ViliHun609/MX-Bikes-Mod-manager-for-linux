@@ -7,6 +7,7 @@ public enum CliMode
     PluginStatus,
     InstallPlugin,
     UninstallPlugin,
+    StorageReport,
     Help
 }
 
@@ -19,6 +20,7 @@ public sealed class CliOptions
     public string? Tab { get; }
     public string? Theme { get; }
     public bool RemoveSettings { get; }
+    public bool Json { get; }
     public CliMode Mode { get; }
 
     public CliOptions(string[] args)
@@ -61,6 +63,12 @@ public sealed class CliOptions
                 case "--remove-settings":
                     RemoveSettings = true;
                     break;
+                case "--storage-report":
+                    Mode = CliMode.StorageReport;
+                    break;
+                case "--json":
+                    Json = true;
+                    break;
                 case "--help" or "-h":
                     Mode = CliMode.Help;
                     break;
@@ -81,6 +89,7 @@ public sealed class CliOptions
           MXBikesModManager --plugin-status [--config <path>] [--game <game folder>]
           MXBikesModManager --install-mxbmrp3 [--from <mxbmrp3.zip>] [--config <path>] [--game <game folder>]
           MXBikesModManager --uninstall-mxbmrp3 [--remove-settings] [--config <path>] [--game <game folder>]
+          MXBikesModManager --storage-report [--json] [--config <path>] [--mods <mods folder>]
 
         Options:
           -c, --config   Path to appsettings.json (default: next to the app, then the repo root)
@@ -94,6 +103,8 @@ public sealed class CliOptions
               --uninstall-mxbmrp3 Remove the plugin files (settings are kept by default)
               --remove-settings   With --uninstall-mxbmrp3: also remove the plugin's settings, HUD profiles and logs
               --from     Local mxbmrp3.zip to install instead of downloading the latest release
+              --storage-report    Print mod and app-data storage usage and exit
+              --json     With --storage-report: print JSON instead of text
           -h, --help     Show this help
         """;
 }

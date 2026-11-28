@@ -157,4 +157,31 @@ public static class CliRunner
         foreach (var error in result.Errors) Console.Error.WriteLine(error);
         return result.Success ? 0 : 2;
     }
+
+    public static int RunStorageReport(CliOptions options)
+    {
+        var config = ConfigService.Load(options.ConfigPath);
+        if (!string.IsNullOrWhiteSpace(options.ModsRoot))
+        {
+            config.Config.Game.ModsRoot = options.ModsRoot!;
+        }
+
+        try
+        {
+            var report = new StorageReportService(config)
+                .BuildAsync(CancellationToken.None)
+                .GetAwaiter()
+                .GetResult();
+
+            Console.Write(options.Json
+                ? StorageReportFormatter.ToJson(report)
+                : StorageReportFormatter.ToText(report));
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Could not build the storage report: {ex.Message}");
+            return 2;
+        }
+    }
 }
