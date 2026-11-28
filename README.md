@@ -76,8 +76,10 @@ Release page:
   cleanly on HiDPI screens.
 - **Non-destructive** — replaced files are backed up to `data/backups/…`, removed mods go
   to `data/trash/…`, and every operation is logged to `data/logs/app.log`.
-- **Search, sort (name/category/size/newest), hide disabled, bulk enable/disable/remove**,
-  launch the game, open the mods folder, copy paths.
+- **Search, sort (name/category/size/newest), show all/enabled/disabled mods, bulk
+  enable/disable/remove**, launch the game, open the mods folder, copy paths.
+- **Responsive toolbar** — when the window is narrow, the sort, filter and bulk actions
+  collapse into a single **Actions** menu, so nothing overlaps at the minimum width.
 - **Smooth scrolling** — the mod grid eases mouse-wheel scrolls instead of jumping, with
   native touchpad inertia. Toggle it under **Settings → Smooth scrolling**.
 - **Auto-detection** — finds the prefix via `libraryfolders.vdf` across native Steam
@@ -113,13 +115,14 @@ dotnet run --project src/MXBikesModManager -- --help
 dotnet test
 ```
 
-115 tests cover scanning/pairing, name-based categories, toggling (including paired
+119 tests cover scanning/pairing, name-based categories, toggling (including paired
 folders that were toggled outside the app and previews surviving a rename), installs
 (including zip-slip attempts, nested game layouts in archives and folders, type/subfolder
 suggestions and confirmation, rider-gear paint detection, paint targeting and backups),
 bulk actions, system-trash guards and category names with slashes, themes and icon
-resolution, smooth-scroll maths, TGA decoding (uncompressed + RLE), PiBoSo INI metadata,
-the metadata cache, and Steam/Proton prefix detection.
+resolution, smooth-scroll maths, the enabled/disabled filter and responsive-toolbar
+commands, TGA decoding (uncompressed + RLE), PiBoSo INI metadata, the metadata cache, and
+Steam/Proton prefix detection.
 
 ## Configuration (`appsettings.json`)
 

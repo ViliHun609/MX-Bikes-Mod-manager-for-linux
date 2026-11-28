@@ -28,6 +28,10 @@ public sealed partial class CategoryFilterViewModel : ObservableObject
 
 public sealed partial class ModTypeViewModel : ObservableObject
 {
+    public const string FilterAll = "All mods";
+    public const string FilterEnabled = "Enabled only";
+    public const string FilterDisabled = "Disabled only";
+
     private readonly Func<ModItemViewModel, bool, bool> _toggleHandler;
 
     public ModTypeViewModel(
@@ -64,8 +68,16 @@ public sealed partial class ModTypeViewModel : ObservableObject
     [ObservableProperty]
     private bool _hideDisabled;
 
+    /// <summary>All mods, enabled only, or disabled only.</summary>
+    [ObservableProperty]
+    private string _enabledFilter = FilterAll;
+
     [ObservableProperty]
     private bool _smoothScrolling = true;
+
+    /// <summary>True when the toolbar is too narrow for the full bulk-action row.</summary>
+    [ObservableProperty]
+    private bool _isCompact;
 
     [ObservableProperty]
     private CategoryFilterViewModel? _selectedCategory;
@@ -77,8 +89,32 @@ public sealed partial class ModTypeViewModel : ObservableObject
 
     public IReadOnlyList<string> SortModes { get; } = new[] { "Name", "Name (Z-A)", "Category", "Largest", "Newest" };
 
+    public IReadOnlyList<string> EnabledFilters { get; } = new[] { FilterAll, FilterEnabled, FilterDisabled };
+
+    [RelayCommand]
+    private void SetSortMode(string? mode)
+    {
+        if (!string.IsNullOrWhiteSpace(mode)) SortMode = mode!;
+    }
+
+    [RelayCommand]
+    private void SetEnabledFilter(string? filter)
+    {
+        if (!string.IsNullOrWhiteSpace(filter)) EnabledFilter = filter!;
+    }
+
     partial void OnSearchTextChanged(string value) => ApplyFilter();
-    partial void OnHideDisabledChanged(bool value) => ApplyFilter();
+
+    partial void OnHideDisabledChanged(bool value)
+    {
+        // Keep the old "hide disabled by default" setting meaningful: it selects the
+        // Enabled-only filter, which the user can still change per tab afterwards.
+        var target = value ? FilterEnabled : FilterAll;
+        if (EnabledFilter == target) ApplyFilter();
+        else EnabledFilter = target;
+    }
+
+    partial void OnEnabledFilterChanged(string value) => ApplyFilter();
     partial void OnSelectedCategoryChanged(CategoryFilterViewModel? value) => ApplyFilter();
     partial void OnSortModeChanged(string value) => ApplyFilter();
 
@@ -116,7 +152,12 @@ public sealed partial class ModTypeViewModel : ObservableObject
     {
         IEnumerable<ModItemViewModel> query = AllItems;
 
-        if (HideDisabled) query = query.Where(i => i.IsEnabled);
+        query = EnabledFilter switch
+        {
+            FilterEnabled => query.Where(i => i.IsEnabled),
+            FilterDisabled => query.Where(i => !i.IsEnabled),
+            _ => query
+        };
 
         if (SelectedCategory is { IsAll: false } category)
         {
@@ -154,9 +195,14 @@ public sealed partial class ModTypeViewModel : ObservableObject
 
     public int VisibleCount => FilteredItems.Count;
     public bool IsEmpty => FilteredItems.Count == 0;
+
     public string EmptyMessage => AllItems.Count == 0
         ? $"No {Title.ToLowerInvariant()} found in this folder."
-        : "Nothing matches the current search/filter.";
+        : EnabledFilter == FilterDisabled
+            ? "No disabled mods match the current search/filter."
+            : EnabledFilter == FilterEnabled
+                ? "No enabled mods match the current search/filter."
+                : "Nothing matches the current search/filter.";
 
     public void RecomputeCounts()
     {

@@ -80,7 +80,7 @@
 
     <CheckBox x:Name="AutoDetectCheck" Content="Auto-detect the folder on startup" />
     <CheckBox x:Name="ShowPreviewsCheck" Content="Show preview images (track cover art inside .pkz files)" />
-    <CheckBox x:Name="HideDisabledCheck" Content="Hide disabled mods by default" />
+    <CheckBox x:Name="HideDisabledCheck" Content="Start with the Enabled-only filter (hide disabled mods)" />
     <CheckBox x:Name="SmoothScrollCheck" Content="Smooth scrolling (eased mouse-wheel scrolling)" />
     <CheckBox x:Name="TrashDefaultCheck" Content="Move installed downloads to Trash by default" />
 

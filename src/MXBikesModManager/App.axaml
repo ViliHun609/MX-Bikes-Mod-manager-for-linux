@@ -5,6 +5,12 @@
 
   <!-- Palette colours are installed at runtime by ThemeService (Settings → Theme). -->
 
+  <Application.Resources>
+    <!-- Rounded, compact menu popups to match the app's cards and buttons. -->
+    <CornerRadius x:Key="OverlayCornerRadius">8</CornerRadius>
+    <Thickness x:Key="MenuFlyoutPresenterThemePadding">4</Thickness>
+  </Application.Resources>
+
   <Application.Styles>
     <FluentTheme />
 
@@ -62,6 +68,21 @@
     <Style Selector="Button.danger:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+    </Style>
+
+    <!-- Menus follow the app's rounded, borderless look instead of Fluent's default boxes. -->
+    <Style Selector="Menu">
+      <Setter Property="Height" Value="32" />
+    </Style>
+
+    <Style Selector="MenuItem">
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <Style Selector="Separator">
+      <Setter Property="Background" Value="{DynamicResource LineBrush}" />
     </Style>
 
     <Style Selector="Border.tile">

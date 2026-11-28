@@ -137,6 +137,27 @@ public static class ThemeService
             ["EmptyIconBrush"] = palette.EmptyIcon,
             ["TabCountBg"] = palette.TabCount,
 
+            // Menus and flyouts: use the app palette instead of Fluent's neutral greys.
+            ["MenuFlyoutPresenterBackground"] = palette.Card,
+            ["MenuFlyoutPresenterBorderBrush"] = palette.Line,
+            ["MenuFlyoutItemBackground"] = "#00000000",
+            ["MenuFlyoutItemForeground"] = palette.Text,
+            ["MenuFlyoutItemBackgroundPointerOver"] = palette.CardHover,
+            ["MenuFlyoutItemForegroundPointerOver"] = palette.Text,
+            ["MenuFlyoutItemBackgroundPressed"] = palette.Line,
+            ["MenuFlyoutItemForegroundPressed"] = palette.Text,
+            ["MenuFlyoutItemBackgroundDisabled"] = "#00000000",
+            ["MenuFlyoutItemForegroundDisabled"] = palette.Muted,
+            ["MenuFlyoutSubItemChevron"] = palette.Muted,
+            ["MenuFlyoutSubItemChevronPointerOver"] = palette.Text,
+            ["MenuFlyoutSubItemChevronPressed"] = palette.Text,
+            ["MenuFlyoutSubItemChevronDisabled"] = palette.Muted,
+            ["MenuFlyoutSubItemChevronSubMenuOpened"] = palette.Accent,
+            ["MenuFlyoutItemKeyboardAcceleratorTextForeground"] = palette.Muted,
+            ["MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver"] = palette.Text,
+            ["MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed"] = palette.Text,
+            ["MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled"] = palette.Muted,
+
             // Fluent controls (checkboxes, focus rings, selection) follow these.
             ["SystemAccentColor"] = palette.Accent,
             ["SystemAccentColorDark1"] = ToHex(Scale(accent, 0.88)),

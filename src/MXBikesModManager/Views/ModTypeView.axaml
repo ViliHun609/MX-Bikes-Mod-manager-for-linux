@@ -10,19 +10,54 @@
     <Border Grid.Row="0" Background="{DynamicResource PanelBgAlt}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="14,10">
       <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
 
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <TextBox Width="280" PlaceholderText="Search mods…" Text="{Binding SearchText}" />
-          <ComboBox Width="150" ItemsSource="{Binding SortModes}" SelectedItem="{Binding SortMode}" />
-          <CheckBox Content="Hide disabled" IsChecked="{Binding HideDisabled}" VerticalAlignment="Center" />
-        </StackPanel>
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" VerticalAlignment="Center">
+          <TextBox MinWidth="150" MaxWidth="360" PlaceholderText="Search mods…" Text="{Binding SearchText}" />
+          <ComboBox Grid.Column="1" Width="150" Margin="8,0,0,0"
+                    ItemsSource="{Binding SortModes}" SelectedItem="{Binding SortMode}"
+                    IsVisible="{Binding !IsCompact}" ToolTip.Tip="Sort order" />
+          <TextBlock Grid.Column="2" Text="Show" Classes="muted" FontSize="12" VerticalAlignment="Center"
+                     Margin="8,0,0,0" IsVisible="{Binding !IsCompact}" />
+          <ComboBox Grid.Column="3" Width="140" Margin="8,0,0,0"
+                    ItemsSource="{Binding EnabledFilters}" SelectedItem="{Binding EnabledFilter}"
+                    IsVisible="{Binding !IsCompact}"
+                    ToolTip.Tip="Show all mods, only enabled mods, or only disabled mods" />
+        </Grid>
 
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                    IsVisible="{Binding !IsCompact}">
           <Button Content="Select all" Command="{Binding SelectAllCommand}" />
           <Button Content="Clear" Command="{Binding ClearSelectionCommand}" />
           <Button Classes="primary" Content="Enable" Command="{Binding Owner.EnableSelectedCommand}" />
           <Button Content="Disable" Command="{Binding Owner.DisableSelectedCommand}" />
           <Button Classes="danger" Content="Remove" Command="{Binding Owner.RemoveSelectedCommand}" />
         </StackPanel>
+
+        <!-- Narrow windows: sort, filter and bulk actions collapse into this menu. -->
+        <Menu Grid.Column="1" IsVisible="{Binding IsCompact}" Background="Transparent" Padding="0"
+              VerticalAlignment="Center"
+              ToolTip.Tip="Sort, filter and bulk actions">
+          <MenuItem Header="Actions">
+            <MenuItem Header="Sort">
+              <MenuItem Header="Name" Command="{Binding SetSortModeCommand}" CommandParameter="Name" />
+              <MenuItem Header="Name (Z-A)" Command="{Binding SetSortModeCommand}" CommandParameter="Name (Z-A)" />
+              <MenuItem Header="Category" Command="{Binding SetSortModeCommand}" CommandParameter="Category" />
+              <MenuItem Header="Largest" Command="{Binding SetSortModeCommand}" CommandParameter="Largest" />
+              <MenuItem Header="Newest" Command="{Binding SetSortModeCommand}" CommandParameter="Newest" />
+            </MenuItem>
+            <MenuItem Header="Show">
+              <MenuItem Header="All mods" Command="{Binding SetEnabledFilterCommand}" CommandParameter="All mods" />
+              <MenuItem Header="Enabled only" Command="{Binding SetEnabledFilterCommand}" CommandParameter="Enabled only" />
+              <MenuItem Header="Disabled only" Command="{Binding SetEnabledFilterCommand}" CommandParameter="Disabled only" />
+            </MenuItem>
+            <Separator />
+            <MenuItem Header="Select all" Command="{Binding SelectAllCommand}" />
+            <MenuItem Header="Clear selection" Command="{Binding ClearSelectionCommand}" />
+            <Separator />
+            <MenuItem Header="Enable selected" Command="{Binding Owner.EnableSelectedCommand}" />
+            <MenuItem Header="Disable selected" Command="{Binding Owner.DisableSelectedCommand}" />
+            <MenuItem Header="Remove selected" Command="{Binding Owner.RemoveSelectedCommand}" />
+          </MenuItem>
+        </Menu>
 
         <ListBox Grid.Row="1" Grid.ColumnSpan="2"
                  Classes="chips"

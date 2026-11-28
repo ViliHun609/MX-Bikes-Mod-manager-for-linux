@@ -108,4 +108,96 @@ public class ModTypeViewModelTests
         Assert.False(vm.HasCategories);
         Assert.Single(vm.FilteredItems);
     }
+
+    [Fact]
+    public void Enabled_state_filter_can_show_only_disabled_mods()
+    {
+        var type = Type();
+        var vm = ViewModel(type);
+
+        var enabled = Entry(type, "enabled_mod", string.Empty);
+        var disabled = Entry(type, "disabled_mod", string.Empty);
+        disabled.IsEnabled = false;
+
+        vm.Load(new[] { enabled, disabled });
+
+        Assert.Equal(2, vm.FilteredItems.Count);
+
+        vm.EnabledFilter = ModTypeViewModel.FilterDisabled;
+        Assert.Single(vm.FilteredItems);
+        Assert.Equal("disabled_mod", vm.FilteredItems[0].BaseName);
+
+        vm.EnabledFilter = ModTypeViewModel.FilterEnabled;
+        Assert.Single(vm.FilteredItems);
+        Assert.Equal("enabled_mod", vm.FilteredItems[0].BaseName);
+
+        vm.EnabledFilter = ModTypeViewModel.FilterAll;
+        Assert.Equal(2, vm.FilteredItems.Count);
+    }
+
+    [Fact]
+    public void Enabled_state_filter_combines_with_search_and_category()
+    {
+        var type = Type();
+        var vm = ViewModel(type);
+
+        var disabledMatching = Entry(type, "mx1_disabled", "MX1");
+        disabledMatching.IsEnabled = false;
+        var disabledOther = Entry(type, "other_disabled", "Other");
+        disabledOther.IsEnabled = false;
+        var enabledMatching = Entry(type, "mx1_enabled", "MX1");
+
+        vm.Load(new[] { disabledMatching, disabledOther, enabledMatching });
+        vm.EnabledFilter = ModTypeViewModel.FilterDisabled;
+        vm.SearchText = "mx1";
+
+        Assert.Single(vm.FilteredItems);
+        Assert.Equal("mx1_disabled", vm.FilteredItems[0].BaseName);
+        Assert.False(vm.IsEmpty);
+
+        vm.SearchText = "nope";
+        Assert.True(vm.IsEmpty);
+        Assert.Contains("disabled", vm.EmptyMessage, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Hide_disabled_default_selects_the_enabled_only_filter()
+    {
+        var type = Type();
+        var vm = ViewModel(type);
+
+        var on = Entry(type, "on", string.Empty);
+        var off = SetDisabled(Entry(type, "off", string.Empty));
+        vm.Load(new[] { on, off });
+
+        vm.HideDisabled = true;
+
+        Assert.Equal(ModTypeViewModel.FilterEnabled, vm.EnabledFilter);
+        Assert.Single(vm.FilteredItems);
+
+        vm.HideDisabled = false;
+
+        Assert.Equal(ModTypeViewModel.FilterAll, vm.EnabledFilter);
+        Assert.Equal(2, vm.FilteredItems.Count);
+    }
+
+    private static ModEntry SetDisabled(ModEntry entry)
+    {
+        entry.IsEnabled = false;
+        return entry;
+    }
+
+    [Fact]
+    public void Command_helpers_switch_sort_mode_and_enabled_filter()
+    {
+        var type = Type();
+        var vm = ViewModel(type);
+        vm.Load(new[] { Entry(type, "a", string.Empty) });
+
+        vm.SetSortModeCommand.Execute("Largest");
+        Assert.Equal("Largest", vm.SortMode);
+
+        vm.SetEnabledFilterCommand.Execute(ModTypeViewModel.FilterDisabled);
+        Assert.Equal(ModTypeViewModel.FilterDisabled, vm.EnabledFilter);
+    }
 }

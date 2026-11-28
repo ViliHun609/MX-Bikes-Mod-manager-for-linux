@@ -49,6 +49,9 @@ public class ThemeServiceTests
         Assert.Contains("OverlayScrim", expected);
         Assert.Contains("SystemAccentColor", expected);
         Assert.Contains("SystemAccentColorLight3", expected);
+        Assert.Contains("MenuFlyoutPresenterBackground", expected);
+        Assert.Contains("MenuFlyoutItemBackgroundPointerOver", expected);
+        Assert.Contains("MenuFlyoutItemForegroundDisabled", expected);
 
         foreach (var palette in ThemeService.Palettes)
         {
