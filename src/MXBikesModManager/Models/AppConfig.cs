@@ -11,6 +11,7 @@ public sealed class AppConfig
     public DataConfig Data { get; set; } = new();
     public ModsConfig Mods { get; set; } = new();
     public List<ModTypeConfig> ModTypes { get; set; } = new();
+    public PluginsConfig Plugins { get; set; } = new();
     public UiConfig Ui { get; set; } = new();
 }
 
@@ -19,6 +20,11 @@ public sealed class GameConfig
     public string AppId { get; set; } = "655500";
     public string Name { get; set; } = "MX Bikes";
     public string ModsRoot { get; set; } = string.Empty;
+
+    /// <summary>Game installation folder (the one containing mxbikes.exe and plugins/).</summary>
+    public string InstallRoot { get; set; } = string.Empty;
+    public bool AutoDetectInstallRoot { get; set; } = true;
+
     public string LaunchUri { get; set; } = "steam://rungameid/655500";
     public bool AutoDetect { get; set; } = true;
 }
@@ -30,6 +36,23 @@ public sealed class DataConfig
     public string Logs { get; set; } = "logs";
     public string Backups { get; set; } = "backups";
     public string Trash { get; set; } = "trash";
+    public string Downloads { get; set; } = "downloads";
+}
+
+/// <summary>Optional overrides for the game plugins offered by the manager.</summary>
+public sealed class PluginsConfig
+{
+    public Mxbmrp3Config Mxbmrp3 { get; set; } = new();
+}
+
+public sealed class Mxbmrp3Config
+{
+    public string DownloadUrl { get; set; } =
+        "https://github.com/thomas4f/mxbmrp3/releases/latest/download/mxbmrp3.zip";
+
+    /// <summary>CycloneDX SBOM asset used to read the latest version without the GitHub API.</summary>
+    public string VersionUrl { get; set; } =
+        "https://github.com/thomas4f/mxbmrp3/releases/latest/download/mxbmrp3.cdx.json";
 }
 
 public sealed class ModsConfig

@@ -4,6 +4,9 @@ public enum CliMode
 {
     Gui,
     Scan,
+    PluginStatus,
+    InstallPlugin,
+    UninstallPlugin,
     Help
 }
 
@@ -11,8 +14,11 @@ public sealed class CliOptions
 {
     public string? ConfigPath { get; }
     public string? ModsRoot { get; }
+    public string? InstallRoot { get; }
+    public string? FromPath { get; }
     public string? Tab { get; }
     public string? Theme { get; }
+    public bool RemoveSettings { get; }
     public CliMode Mode { get; }
 
     public CliOptions(string[] args)
@@ -28,6 +34,12 @@ public sealed class CliOptions
                 case "--mods" or "-m":
                     ModsRoot = Next(args, ref i);
                     break;
+                case "--game":
+                    InstallRoot = Next(args, ref i);
+                    break;
+                case "--from":
+                    FromPath = Next(args, ref i);
+                    break;
                 case "--tab" or "-t":
                     Tab = Next(args, ref i);
                     break;
@@ -36,6 +48,18 @@ public sealed class CliOptions
                     break;
                 case "--scan" or "-s":
                     Mode = CliMode.Scan;
+                    break;
+                case "--plugin-status":
+                    Mode = CliMode.PluginStatus;
+                    break;
+                case "--install-mxbmrp3":
+                    Mode = CliMode.InstallPlugin;
+                    break;
+                case "--uninstall-mxbmrp3":
+                    Mode = CliMode.UninstallPlugin;
+                    break;
+                case "--remove-settings":
+                    RemoveSettings = true;
                     break;
                 case "--help" or "-h":
                     Mode = CliMode.Help;
@@ -54,13 +78,22 @@ public sealed class CliOptions
         Usage:
           MXBikesModManager [--config <appsettings.json>] [--mods <mods folder>] [--tab <key>] [--theme <name>]
           MXBikesModManager --scan [--config <path>] [--mods <mods folder>]
+          MXBikesModManager --plugin-status [--config <path>] [--game <game folder>]
+          MXBikesModManager --install-mxbmrp3 [--from <mxbmrp3.zip>] [--config <path>] [--game <game folder>]
+          MXBikesModManager --uninstall-mxbmrp3 [--remove-settings] [--config <path>] [--game <game folder>]
 
         Options:
           -c, --config   Path to appsettings.json (default: next to the app, then the repo root)
           -m, --mods     Override the mods folder for this run
+              --game     Override the game install folder (the one containing mxbikes.exe)
           -t, --tab      Open on this mod type (bikes, tracks, tyres, rider, misc)
               --theme    Override the theme for this run (ember, midnight, forest, violet, mono)
           -s, --scan     Scan the mods folder, print a summary and exit (no window)
+              --plugin-status     Show the MXBMRP3 HUD plugin state and latest version
+              --install-mxbmrp3   Install/update the MXBMRP3 HUD plugin into the game's plugins folder
+              --uninstall-mxbmrp3 Remove the plugin files (settings are kept by default)
+              --remove-settings   With --uninstall-mxbmrp3: also remove the plugin's settings, HUD profiles and logs
+              --from     Local mxbmrp3.zip to install instead of downloading the latest release
           -h, --help     Show this help
         """;
 }

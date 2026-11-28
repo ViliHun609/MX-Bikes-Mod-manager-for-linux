@@ -10,10 +10,11 @@ public sealed class DataPaths
     public required string Logs { get; init; }
     public required string Backups { get; init; }
     public required string Trash { get; init; }
+    public required string Downloads { get; init; }
 
     public void EnsureCreated()
     {
-        foreach (var dir in new[] { Root, Cache, Logs, Backups, Trash })
+        foreach (var dir in new[] { Root, Cache, Logs, Backups, Trash, Downloads })
         {
             Directory.CreateDirectory(dir);
         }
@@ -90,7 +91,46 @@ public sealed class ConfigService
             Config.ModTypes = CreateDefault().ModTypes;
         }
 
+        // JSON nulls can override the non-nullable defaults.
+        Config.Plugins ??= new PluginsConfig();
+        Config.Plugins.Mxbmrp3 ??= new Mxbmrp3Config();
+        var pluginDefaults = new Mxbmrp3Config();
+        if (string.IsNullOrWhiteSpace(Config.Plugins.Mxbmrp3.DownloadUrl))
+        {
+            Config.Plugins.Mxbmrp3.DownloadUrl = pluginDefaults.DownloadUrl;
+        }
+        if (string.IsNullOrWhiteSpace(Config.Plugins.Mxbmrp3.VersionUrl))
+        {
+            Config.Plugins.Mxbmrp3.VersionUrl = pluginDefaults.VersionUrl;
+        }
+
         DetectModsRoot();
+        DetectInstallRoot();
+    }
+
+    public void DetectInstallRoot()
+    {
+        if (!string.IsNullOrWhiteSpace(Config.Game.InstallRoot) &&
+            PluginInstaller.IsGameFolder(Config.Game.InstallRoot))
+        {
+            return;
+        }
+
+        if (!Config.Game.AutoDetectInstallRoot) return;
+
+        var result = SteamLocator.FindGameInstallRoot(Config.Game.AppId, Config.Game.Name);
+        if (result.InstallRoot is not null)
+        {
+            Config.Game.InstallRoot = result.InstallRoot;
+            Log.Info($"Detected game install folder: {result.InstallRoot}");
+            Save();
+            return;
+        }
+
+        var searched = result.Searched.Count > 0
+            ? $"Searched {result.Searched.Count} Steam library folder(s)."
+            : "No Steam library was found.";
+        Log.Warn($"Could not find the {Config.Game.Name} install folder. {searched}");
     }
 
     public void DetectModsRoot()
@@ -127,6 +167,7 @@ public sealed class ConfigService
     {
         // Deserialized JSON can set null even though the property is non-nullable.
         Config.Game.ModsRoot = Config.Game.ModsRoot?.Trim() ?? string.Empty;
+        Config.Game.InstallRoot = Config.Game.InstallRoot?.Trim() ?? string.Empty;
         return TryWrite(ConfigPath);
     }
 
@@ -163,7 +204,8 @@ public sealed class ConfigService
             Cache = Sub(Config.Data.Cache),
             Logs = Sub(Config.Data.Logs),
             Backups = Sub(Config.Data.Backups),
-            Trash = Sub(Config.Data.Trash)
+            Trash = Sub(Config.Data.Trash),
+            Downloads = Sub(Config.Data.Downloads)
         };
     }
 

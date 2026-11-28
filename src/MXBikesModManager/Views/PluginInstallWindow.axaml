@@ -1,0 +1,94 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MXBikesModManager.Views.PluginInstallWindow"
+        Title="MXBMRP3 HUD plugin"
+        Width="700"
+        Height="700"
+        MinWidth="620"
+        MinHeight="480"
+        CanResize="True"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+
+  <Grid RowDefinitions="*,Auto" Margin="22">
+
+    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="12" Margin="0,0,4,0">
+
+        <StackPanel Spacing="2">
+          <TextBlock Text="MXBMRP3 HUD" FontSize="17" FontWeight="Bold" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                     Text="HUD, immersion and streaming overlay for MX Bikes · by thomas4f · MIT" />
+        </StackPanel>
+
+        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                   Text="Installs the plugin into the game's plugins folder (not the mods folder). The game's own proxy64.dlo, proxy_udp64.dlo and xinput64.dli files are left alone." />
+
+        <Border Background="{DynamicResource PanelBgAlt}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                CornerRadius="8" Padding="12">
+          <StackPanel Spacing="5">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="Game folder" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                <Button x:Name="BrowseRootButton" Classes="primary" Content="Choose game folder…"
+                        Click="OnBrowseGameFolder" IsVisible="False" />
+                <Button Classes="ghost" Content="Open plugins folder" Click="OnOpenPlugins" />
+              </StackPanel>
+            </Grid>
+            <TextBlock x:Name="InstallRootText" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+            <TextBlock x:Name="PluginsRootText" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+            <TextBlock x:Name="SettingsPathText" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+            <TextBlock x:Name="RootHintText" Classes="muted" FontSize="11" TextWrapping="Wrap" IsVisible="False"
+                       Text="Pick the folder that contains mxbikes.exe (usually steamapps/common/MX Bikes)." />
+          </StackPanel>
+        </Border>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="2">
+            <TextBlock x:Name="StatusText" FontWeight="SemiBold" />
+            <TextBlock x:Name="LatestText" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="ghost" Content="Check for updates" Click="OnCheckUpdates"
+                  VerticalAlignment="Center" />
+        </Grid>
+
+        <StackPanel x:Name="SourcePanel" Spacing="6">
+          <TextBlock Text="Install source" FontWeight="SemiBold" />
+          <RadioButton x:Name="DownloadRadio" GroupName="src" IsChecked="True"
+                       Content="Download the latest release (recommended)" />
+          <RadioButton x:Name="CachedRadio" GroupName="src" Content="Use the cached download" IsVisible="False" />
+          <RadioButton x:Name="FileRadio" GroupName="src" Content="Use a downloaded mxbmrp3.zip…" />
+          <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                     Text="The .exe and .msi are Windows installers — this uses the official mxbmrp3.zip release archive instead." />
+        </StackPanel>
+
+        <ProgressBar x:Name="Progress" IsVisible="False" Height="6" />
+        <TextBlock x:Name="StageText" Classes="muted" FontSize="12" TextWrapping="Wrap" IsVisible="False" />
+
+        <Border Background="{DynamicResource TargetBg}" BorderBrush="{DynamicResource TargetBorder}" BorderThickness="1"
+                CornerRadius="6" Padding="10,7">
+          <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                     Text="Close MX Bikes before installing or removing the plugin. Everything replaced or removed is backed up under data/backups first." />
+        </Border>
+
+        <CheckBox x:Name="RemoveSettingsCheck" IsVisible="False"
+                  ToolTip.Tip="Only the plugin's own folder is deleted. MX Bikes mods, saves and bike/gear profiles are not touched. Removed data is backed up first.">
+          <TextBlock TextWrapping="Wrap"
+                     Text="Also remove MXBMRP3's own settings, HUD profiles and logs (PiBoSo/MX Bikes/mxbmrp3)" />
+        </CheckBox>
+
+        <TextBlock x:Name="WarningText" Foreground="{DynamicResource WarningText}" FontSize="12"
+                   TextWrapping="Wrap" IsVisible="False" />
+
+      </StackPanel>
+    </ScrollViewer>
+
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="UninstallButton" Classes="danger" Content="Uninstall" Click="OnUninstall" IsEnabled="False" />
+      <Button Classes="ghost" Content="Download page" Click="OnOpenHomepage" />
+      <Button Content="Close" Click="OnClose" Margin="8,0,0,0" />
+      <Button x:Name="InstallButton" Classes="primary" Content="Install" Click="OnInstall" />
+    </StackPanel>
+
+  </Grid>
+</Window>

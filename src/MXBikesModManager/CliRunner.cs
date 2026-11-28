@@ -84,4 +84,77 @@ public static class CliRunner
 
         return failures == 0 ? 0 : 1;
     }
+
+    public static int RunPlugin(CliOptions options)
+    {
+        var config = ConfigService.Load(options.ConfigPath);
+        if (!string.IsNullOrWhiteSpace(options.InstallRoot))
+        {
+            config.Config.Game.InstallRoot = options.InstallRoot!;
+            config.Config.Game.AutoDetectInstallRoot = false;
+        }
+
+        var installer = new PluginInstaller(config);
+        var ct = CancellationToken.None;
+
+        if (options.Mode == CliMode.PluginStatus)
+        {
+            var status = installer.GetStatusAsync(checkLatest: true, ct).GetAwaiter().GetResult();
+
+            Console.WriteLine($"Config:       {config.ConfigPath}");
+            Console.WriteLine($"Game folder:  {status.InstallRoot ?? "(not found)"}");
+            Console.WriteLine($"Plugins:      {status.PluginsRoot ?? "(none)"}");
+            Console.WriteLine($"Installed:    {status.InstalledText}");
+            Console.WriteLine(status.LatestError is null
+                ? $"Latest:       {(status.LatestVersion is null ? "(unknown)" : "v" + status.LatestVersion)}"
+                : $"Latest:       could not check ({status.LatestError})");
+            if (status.UpdateAvailable) Console.WriteLine("Update:       available");
+            if (status.CachedArchivePath is not null) Console.WriteLine($"Cached zip:   {status.CachedArchivePath}");
+            if (!string.IsNullOrWhiteSpace(status.SettingsPath))
+            {
+                Console.WriteLine(
+                    $"HUD settings: {status.SettingsPath}{(status.SettingsPresent ? "" : " (not present)")}");
+            }
+
+            return status.InstallRootFound ? 0 : 2;
+        }
+
+        if (options.Mode == CliMode.UninstallPlugin)
+        {
+            var uninstallResult = installer.Uninstall(options.RemoveSettings);
+            Console.WriteLine(uninstallResult.Message);
+            if (!string.IsNullOrWhiteSpace(uninstallResult.BackupPath))
+            {
+                Console.WriteLine($"Backup: {uninstallResult.BackupPath}");
+            }
+
+            foreach (var error in uninstallResult.Errors) Console.Error.WriteLine(error);
+            return uninstallResult.Success ? 0 : 2;
+        }
+
+        if (PluginInstaller.IsGameRunning())
+        {
+            Console.Error.WriteLine("MX Bikes is running. Close it before installing or updating the plugin.");
+            return 2;
+        }
+
+        var stage = new Progress<string>(text => Console.WriteLine(text));
+        var download = new Progress<PluginDownloadProgress>(p => Console.WriteLine(
+            p.TotalBytes is { } total
+                ? $"{p.Message} ({p.BytesReceived}/{total} bytes)"
+                : $"{p.Message} ({p.BytesReceived} bytes)"));
+
+        var result = string.IsNullOrWhiteSpace(options.FromPath)
+            ? installer.InstallLatestAsync(download, stage, ct).GetAwaiter().GetResult()
+            : installer.InstallFromArchiveAsync(options.FromPath, stage, ct).GetAwaiter().GetResult();
+
+        Console.WriteLine(result.Message);
+        if (!string.IsNullOrWhiteSpace(result.BackupPath))
+        {
+            Console.WriteLine($"Backup: {result.BackupPath}");
+        }
+
+        foreach (var error in result.Errors) Console.Error.WriteLine(error);
+        return result.Success ? 0 : 2;
+    }
 }

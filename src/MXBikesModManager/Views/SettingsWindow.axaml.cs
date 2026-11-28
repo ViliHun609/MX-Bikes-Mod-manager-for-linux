@@ -29,7 +29,9 @@ public partial class SettingsWindow : Window
     {
         _config = config;
         ModsRootBox.Text = config.Config.Game.ModsRoot;
+        InstallRootBox.Text = config.Config.Game.InstallRoot;
         AutoDetectCheck.IsChecked = config.Config.Game.AutoDetect;
+        AutoDetectInstallRootCheck.IsChecked = config.Config.Game.AutoDetectInstallRoot;
         ShowPreviewsCheck.IsChecked = config.Config.Ui.ShowPreviews;
         HideDisabledCheck.IsChecked = config.Config.Ui.HideDisabledByDefault;
         SmoothScrollCheck.IsChecked = config.Config.Ui.SmoothScrolling;
@@ -57,6 +59,8 @@ public partial class SettingsWindow : Window
         {
             ShowWarning("The current mods folder does not exist. Browse to it or use Auto-detect.");
         }
+
+        UpdatePluginStatus();
     }
 
     private void OnThemeChanged(object? sender, SelectionChangedEventArgs e)
@@ -111,6 +115,95 @@ public partial class SettingsWindow : Window
             "Start MX Bikes once through Steam/Proton, then try again — or pick the folder with Browse…");
     }
 
+    private async void OnBrowseInstallRoot(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = "Select the MX Bikes install folder (contains mxbikes.exe)",
+                AllowMultiple = false
+            });
+
+            var path = folders.Select(f => f.TryGetLocalPath())
+                .FirstOrDefault(p => !string.IsNullOrWhiteSpace(p));
+
+            if (string.IsNullOrWhiteSpace(path)) return;
+
+            if (!SteamLocator.IsGameFolder(path))
+            {
+                ShowWarning("That folder does not look like the MX Bikes install folder (mxbikes.exe was not found).");
+                return;
+            }
+
+            InstallRootBox.Text = path;
+            HideWarning();
+            UpdatePluginStatus();
+        }
+        catch (Exception ex)
+        {
+            _config.Log.Error("Folder picker failed", ex);
+            ShowWarning($"Could not open the folder picker: {ex.Message}");
+        }
+    }
+
+    private void OnDetectInstallRoot(object? sender, RoutedEventArgs e)
+    {
+        var result = SteamLocator.FindGameInstallRoot(_config.Config.Game.AppId, _config.Config.Game.Name);
+        if (result.InstallRoot is not null)
+        {
+            InstallRootBox.Text = result.InstallRoot;
+            HideWarning();
+            UpdatePluginStatus();
+            _config.Log.Info($"Auto-detect found game folder: {result.InstallRoot}");
+            return;
+        }
+
+        var searched = result.Searched.Count > 0
+            ? $"Searched {result.Searched.Count} Steam library folder(s)."
+            : "No Steam library was found.";
+        _config.Log.Warn($"Game folder auto-detect failed. {searched}");
+        ShowWarning($"Could not detect the game folder automatically. {searched} Pick it with Browse…");
+    }
+
+    private async void OnManagePlugin(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            // Use a valid, freshly typed path for this dialog without forcing a full settings save.
+            var typed = InstallRootBox.Text?.Trim() ?? string.Empty;
+            if (typed.Length > 0 && SteamLocator.IsGameFolder(typed))
+            {
+                _config.Config.Game.InstallRoot = typed;
+            }
+
+            var window = new PluginInstallWindow(_config, this);
+            await window.ShowDialog(this);
+            UpdatePluginStatus();
+        }
+        catch (Exception ex)
+        {
+            _config.Log.Error("Could not open the plugin manager", ex);
+            ShowWarning($"Could not open the plugin manager: {ex.Message}");
+        }
+    }
+
+    private void UpdatePluginStatus()
+    {
+        try
+        {
+            var status = new PluginInstaller(_config).GetStatus();
+            PluginStatusText.Text = string.IsNullOrWhiteSpace(status.PluginsRoot)
+                ? $"{status.InstalledText} · game folder not found"
+                : $"{status.InstalledText} · {status.PluginsRoot}";
+        }
+        catch (Exception ex)
+        {
+            _config.Log.Warn($"Could not read the plugin status: {ex.Message}");
+            PluginStatusText.Text = "Could not read the plugin status.";
+        }
+    }
+
     private void OnSave(object? sender, RoutedEventArgs e)
     {
         var path = ModsRootBox.Text?.Trim() ?? string.Empty;
@@ -126,6 +219,13 @@ public partial class SettingsWindow : Window
             return;
         }
 
+        var installRoot = InstallRootBox.Text?.Trim() ?? string.Empty;
+        if (installRoot.Length > 0 && !SteamLocator.IsGameFolder(installRoot))
+        {
+            ShowWarning("The game folder must contain mxbikes.exe (usually …/steamapps/common/MX Bikes). Fix it or use Auto-detect.");
+            return;
+        }
+
         var expected = new[] { "bikes", "tracks", "tyres", "rider", "misc" };
         var found = expected.Count(name => PathUtil.FindChildIgnoreCase(path, name) is not null);
         if (found == 0)
@@ -135,7 +235,9 @@ public partial class SettingsWindow : Window
         }
 
         _config.Config.Game.ModsRoot = path;
+        _config.Config.Game.InstallRoot = installRoot;
         _config.Config.Game.AutoDetect = AutoDetectCheck.IsChecked == true;
+        _config.Config.Game.AutoDetectInstallRoot = AutoDetectInstallRootCheck.IsChecked == true;
         _config.Config.Ui.ShowPreviews = ShowPreviewsCheck.IsChecked == true;
         _config.Config.Ui.HideDisabledByDefault = HideDisabledCheck.IsChecked == true;
         _config.Config.Ui.SmoothScrolling = SmoothScrollCheck.IsChecked == true;

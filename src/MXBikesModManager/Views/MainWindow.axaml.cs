@@ -154,12 +154,12 @@ public partial class MainWindow : Window, IUiInteraction
         }
     }
 
-    public async Task<InstallChoice?> PickInstallTypeAsync(InstallPlan plan, IReadOnlyList<string> paintBikes)
+    public async Task<InstallChoice?> PickInstallTypeAsync(InstallPlan plan, IReadOnlyList<string> bikeFolders)
     {
         var window = new InstallTargetWindow(
             plan,
             _config.Config.ModTypes,
-            paintBikes,
+            bikeFolders,
             _config.Config.Ui.TrashSourceAfterInstall);
         return await window.ShowDialog<InstallChoice?>(this);
     }
@@ -180,5 +180,11 @@ public partial class MainWindow : Window, IUiInteraction
     {
         var window = new SettingsWindow(config, this);
         return await window.ShowDialog<bool>(this);
+    }
+
+    public async Task ShowPluginManagerAsync(ConfigService config)
+    {
+        var window = new PluginInstallWindow(config, this);
+        await window.ShowDialog(this);
     }
 }

@@ -14,6 +14,11 @@ internal static class Program
             return CliRunner.RunScan(cli);
         }
 
+        if (cli.Mode is CliMode.PluginStatus or CliMode.InstallPlugin or CliMode.UninstallPlugin)
+        {
+            return CliRunner.RunPlugin(cli);
+        }
+
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         return 0;
     }

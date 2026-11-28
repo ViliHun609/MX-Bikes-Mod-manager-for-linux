@@ -109,6 +109,14 @@
         <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="12" Margin="18,0" VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Status}" />
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+          <Button Classes="ghost" Command="{Binding OpenPluginsCommand}"
+                  ToolTip.Tip="Install or update the MXBMRP3 HUD plugin in the game's plugins folder">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <Path Data="{x:Static services:AppIcons.DownloadIcon}" Width="13" Height="13" Stretch="Uniform"
+                    Fill="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding PluginSummary}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
           <Button Classes="ghost" Command="{Binding OpenDataFolderCommand}">
             <StackPanel Orientation="Horizontal" Spacing="5">
               <Path Data="{x:Static services:AppIcons.FolderIcon}" Width="13" Height="13" Stretch="Uniform"

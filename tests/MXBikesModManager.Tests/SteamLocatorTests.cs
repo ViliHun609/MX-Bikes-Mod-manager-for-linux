@@ -74,4 +74,59 @@ public class SteamLocatorTests
         Assert.Null(result.ModsRoot);
         Assert.Empty(result.Problems);
     }
+
+    [Fact]
+    public void Finds_the_game_folder_from_the_app_manifest()
+    {
+        using var temp = new TestDir();
+        var steamApps = temp.Dir("Steam", "steamapps");
+        var game = temp.Dir("Steam", "steamapps", "common", "MXBikesCustom");
+        File.WriteAllText(Path.Combine(game, "mxbikes.exe"), string.Empty);
+        File.WriteAllText(
+            Path.Combine(steamApps, "appmanifest_655500.acf"),
+            "\"AppState\"\n{\n\t\"installdir\"\t\t\"MXBikesCustom\"\n}");
+
+        var result = SteamLocator.FindGameInstallRoot("655500", new[] { steamApps }, "MX Bikes");
+
+        Assert.Equal(game, result.InstallRoot);
+        Assert.Single(result.Searched);
+    }
+
+    [Fact]
+    public void Falls_back_to_the_configured_game_name_without_a_manifest()
+    {
+        using var temp = new TestDir();
+        var steamApps = temp.Dir("Steam", "steamapps");
+        var game = temp.Dir("Steam", "steamapps", "common", "MX Bikes");
+        temp.Dir("Steam", "steamapps", "common", "MX Bikes", "plugins");
+
+        var result = SteamLocator.FindGameInstallRoot("655500", new[] { steamApps }, "MX Bikes");
+
+        Assert.Equal(game, result.InstallRoot);
+    }
+
+    [Fact]
+    public void Does_not_treat_an_unrelated_folder_as_the_game()
+    {
+        using var temp = new TestDir();
+        var steamApps = temp.Dir("Steam", "steamapps");
+        temp.Dir("Steam", "steamapps", "common", "MX Bikes");
+
+        var result = SteamLocator.FindGameInstallRoot("655500", new[] { steamApps }, "MX Bikes");
+
+        Assert.Null(result.InstallRoot);
+    }
+
+    [Fact]
+    public void Game_folder_detection_is_case_insensitive_for_the_exe()
+    {
+        using var temp = new TestDir();
+        var steamApps = temp.Dir("Steam", "steamapps");
+        var game = temp.Dir("Steam", "steamapps", "common", "mx bikes");
+        File.WriteAllText(Path.Combine(game, "MXBIKES.EXE"), string.Empty);
+
+        var result = SteamLocator.FindGameInstallRoot("655500", new[] { steamApps }, "MX Bikes");
+
+        Assert.Equal(game, result.InstallRoot);
+    }
 }

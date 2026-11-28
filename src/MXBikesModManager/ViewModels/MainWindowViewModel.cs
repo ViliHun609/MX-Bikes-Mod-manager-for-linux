@@ -74,6 +74,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasModsFolder;
 
+    [ObservableProperty]
+    private string _pluginSummary = "HUD plugin";
+
     public string GameName => _config.Config.Game.Name;
 
     private ModTypeViewModel CreateTypeViewModel(ModTypeConfig type)
@@ -316,6 +319,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 await Interaction.ShowMessageAsync("Install problems", string.Join(Environment.NewLine, result.Errors.Take(12)));
             }
+            else if (result.Success && result.Errors.Count > 0)
+            {
+                await Interaction.ShowMessageAsync("Install warning", string.Join(Environment.NewLine, result.Errors.Take(12)));
+            }
             else if (result.Success && choice.TrashSource)
             {
                 var trashed = await _trash.TrashAsync(path);
@@ -451,7 +458,28 @@ public sealed partial class MainWindowViewModel : ObservableObject
             type.HideDisabled = _config.Config.Ui.HideDisabledByDefault;
             type.SmoothScrolling = _config.Config.Ui.SmoothScrolling;
         }
+        RefreshPluginSummary();
         StaticsReset();
+    }
+
+    public void RefreshPluginSummary()
+    {
+        try
+        {
+            PluginSummary = PluginInstaller.DescribeStatus(new PluginInstaller(_config).GetStatus());
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"Could not inspect the HUD plugin: {ex.Message}");
+            PluginSummary = "HUD plugin";
+        }
+    }
+
+    [RelayCommand]
+    private async Task OpenPlugins()
+    {
+        await Interaction.ShowPluginManagerAsync(_config);
+        RefreshPluginSummary();
     }
 
     [RelayCommand]
@@ -510,5 +538,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         ModsRoot = _config.Config.Game.ModsRoot;
         HasModsFolder = Directory.Exists(ModsRoot);
+        RefreshPluginSummary();
     }
 }

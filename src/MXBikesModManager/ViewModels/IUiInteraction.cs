@@ -3,7 +3,7 @@ using MXBikesModManager.Services;
 
 namespace MXBikesModManager.ViewModels;
 
-/// <summary>Install destination chosen in the dialog. <see cref="PaintBike"/> is set for bike paint jobs.</summary>
+/// <summary>Install destination chosen in the dialog. <see cref="PaintBike"/> targets a bike folder.</summary>
 public sealed record InstallChoice(
     ModTypeConfig Type,
     string? Subfolder,
@@ -14,8 +14,9 @@ public sealed record InstallChoice(
 public interface IUiInteraction
 {
     Task<IReadOnlyList<string>> PickModArchivesAsync();
-    Task<InstallChoice?> PickInstallTypeAsync(InstallPlan plan, IReadOnlyList<string> paintBikes);
+    Task<InstallChoice?> PickInstallTypeAsync(InstallPlan plan, IReadOnlyList<string> bikeFolders);
     Task<bool> ConfirmAsync(string title, string message, string confirmText = "Continue");
     Task ShowMessageAsync(string title, string message);
     Task<bool> ShowSettingsAsync(ConfigService config);
+    Task ShowPluginManagerAsync(ConfigService config);
 }

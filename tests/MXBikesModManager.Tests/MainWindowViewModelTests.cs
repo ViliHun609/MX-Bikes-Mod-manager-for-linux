@@ -33,6 +33,8 @@ public class MainWindowViewModelTests
         }
 
         public Task<bool> ShowSettingsAsync(ConfigService config) => Task.FromResult(false);
+
+        public Task ShowPluginManagerAsync(ConfigService config) => Task.CompletedTask;
     }
 
     private sealed class FakeTrashService : ITrashService

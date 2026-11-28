@@ -66,6 +66,16 @@ Release page:
   which bike it belongs to (with a searchable bike picker, pre-filled when the bike name
   is in the file name) and installs it to `bikes/<bike>/paints/`. If the detection is
   wrong you can send it to Bikes, Rider, Tyres, Tracks or Misc instead.
+- **HUD plugin (MXBMRP3)** — optional one-click install/update/remove of the widely used
+  [MXBMRP3 HUD](https://mxb-mods.com/mxbmrp3/) in the game's `plugins/` folder, from the
+  official `mxbmrp3.zip` release (MIT). It verifies the published SHA-256 when available,
+  backs up the previous files under `data/backups/`, keeps the game's own `proxy*.dlo`
+  files untouched, and detects the installed version from the DLO — so an install made
+  with the upstream Setup.exe is recognised too. Uninstall removes the DLO, its data
+  folder and any leftover `mxbmrp3_uninstall.exe`; keeps the plugin's own HUD settings by
+  default and offers to remove those too. Found under **Settings → Game plugins**, the
+  status bar, or headless with `--plugin-status` / `--install-mxbmrp3` /
+  `--uninstall-mxbmrp3`.
 - **Themes** — five dark palettes (Ember, Midnight, Forest, Violet, Mono) under
   **Settings → Theme**. Click a card to preview it live; Save keeps it, Cancel restores
   the previous one. The choice is stored as `ui.theme`, and `--theme <name>` overrides it
@@ -82,9 +92,10 @@ Release page:
   collapse into a single **Actions** menu, so nothing overlaps at the minimum width.
 - **Smooth scrolling** — the mod grid eases mouse-wheel scrolls instead of jumping, with
   native touchpad inertia. Toggle it under **Settings → Smooth scrolling**.
-- **Auto-detection** — finds the prefix via `libraryfolders.vdf` across native Steam
-  libraries and Flatpak Steam; manual folder picker if that fails.
-- **Portable** — config, cache, backups and logs all live inside this repo
+- **Auto-detection** — finds the Proton prefix via `libraryfolders.vdf` across native Steam
+  and Flatpak libraries, and the game install folder via `appmanifest_<appId>.acf`; manual
+  folder pickers if that fails.
+- **Portable** — config, cache, downloads, backups and logs all live inside this repo
   (or next to the AppImage), never in `~/.config`.
 - **AppImage build** with `scripts/build-appimage.sh`.
 
@@ -93,6 +104,7 @@ Release page:
 - To build: .NET 10 SDK.
 - To run the AppImage: nothing else (self-contained).
 - MX Bikes installed through Steam/Proton and started at least once (so the prefix exists).
+- Internet access is only needed for the optional MXBMRP3 HUD download.
 
 ## Run from source
 
@@ -106,6 +118,8 @@ Headless diagnostics (no window, prints a scan summary):
 dotnet run --project src/MXBikesModManager -- --scan
 dotnet run --project src/MXBikesModManager -- --scan --mods "/path/to/…/MX Bikes/mods"
 dotnet run --project src/MXBikesModManager -- --theme midnight
+dotnet run --project src/MXBikesModManager -- --plugin-status
+dotnet run --project src/MXBikesModManager -- --install-mxbmrp3 --from ~/Downloads/mxbmrp3.zip
 dotnet run --project src/MXBikesModManager -- --help
 ```
 
@@ -115,14 +129,15 @@ dotnet run --project src/MXBikesModManager -- --help
 dotnet test
 ```
 
-119 tests cover scanning/pairing, name-based categories, toggling (including paired
+143 tests cover scanning/pairing, name-based categories, toggling (including paired
 folders that were toggled outside the app and previews surviving a rename), installs
 (including zip-slip attempts, nested game layouts in archives and folders, type/subfolder
 suggestions and confirmation, rider-gear paint detection, paint targeting and backups),
 bulk actions, system-trash guards and category names with slashes, themes and icon
 resolution, smooth-scroll maths, the enabled/disabled filter and responsive-toolbar
-commands, TGA decoding (uncompressed + RLE), PiBoSo INI metadata, the metadata cache, and
-Steam/Proton prefix detection.
+commands, TGA decoding (uncompressed + RLE), PiBoSo INI metadata, the metadata cache,
+Steam/Proton prefix and game-folder detection, and the MXBMRP3 plugin installer (archive
+selection, zip-slip, backups, uninstall and version detection).
 
 ## Configuration (`appsettings.json`)
 
@@ -139,13 +154,21 @@ example if you want to customise it before starting).
     "appId": "655500",
     "name": "MX Bikes",
     "modsRoot": "/home/you/.local/share/Steam/steamapps/compatdata/655500/pfx/drive_c/users/steamuser/My Documents/PiBoSo/MX Bikes/mods",
+    "installRoot": "/home/you/.local/share/Steam/steamapps/common/MX Bikes",
+    "autoDetectInstallRoot": true,
     "launchUri": "steam://rungameid/655500",
     "autoDetect": true
   },
-  "data": { "root": "data" },
+  "data": { "root": "data", "downloads": "downloads" },
   "mods": {
     "disabledSuffix": ".disabled",
     "computeSizes": true
+  },
+  "plugins": {
+    "mxbmrp3": {
+      "downloadUrl": "https://github.com/thomas4f/mxbmrp3/releases/latest/download/mxbmrp3.zip",
+      "versionUrl": "https://github.com/thomas4f/mxbmrp3/releases/latest/download/mxbmrp3.cdx.json"
+    }
   },
   "modTypes": [
     {
@@ -175,6 +198,12 @@ example if you want to customise it before starting).
   Trash” checkbox (default `true`).
 
 - `modsRoot` — the game's mods folder inside the Proton prefix. Auto-detected when empty.
+- `installRoot` — the game installation folder (contains `mxbikes.exe` and `plugins/`).
+  Auto-detected from `appmanifest_<appId>.acf` when empty; `autoDetectInstallRoot` controls
+  the startup detection.
+- `data.downloads` — where downloaded plugin archives are cached (`data/downloads`).
+- `plugins.mxbmrp3.downloadUrl` / `versionUrl` — official release archive and release
+  metadata (CycloneDX) used by the HUD installer. Override only if the release moves.
 - `data.root` — relative paths resolve against the config file's folder, keeping
   everything in the repo (or next to the AppImage).
 - `modTypes[].scanSubfolders` — subfolders to scan; `categorizeBySubfolder` turns them
@@ -200,6 +229,43 @@ packs. If the game ever turns out to still scan disabled folders, remove that fo
 
 > Close MX Bikes before toggling many mods; renaming files under a running game can
 > confuse its mod cache.
+
+## HUD plugin (MXBMRP3)
+
+[MXBMRP3](https://mxb-mods.com/mxbmrp3/) is an optional, widely used HUD plugin. The
+manager installs it from the official `mxbmrp3.zip` release archive — not from the Windows
+`.exe`/`.msi` installers, which would need Wine/Proton.
+
+- Open **Settings → Game plugins → Manage…** (or the status-bar **HUD plugin** button).
+- Choose **Download the latest release**, a cached archive, or a `mxbmrp3.zip` you already
+  have.
+- Files go to `<installRoot>/plugins/mxbmrp3.dlo` and `plugins/mxbmrp3_data/`, including
+  the licence notices the upstream installer also ships there. The game's native
+  `proxy64.dlo`, `proxy_udp64.dlo` and `xinput64.dli` are never touched.
+- **Uninstall** backs up and removes `mxbmrp3.dlo`, `mxbmrp3_data/` and any leftover
+  `mxbmrp3_uninstall.exe` (left by the upstream Setup.exe). The plugin's own settings are
+  kept by default; tick **Also remove MXBMRP3's own settings, HUD profiles and logs** to
+  delete `Documents/PiBoSo/MX Bikes/mxbmrp3/` as well (backed up first). That folder belongs
+  to the plugin only — MX Bikes mods, saves and bike/gear profiles are untouched.
+- The previous version is backed up under `data/backups/mxbmrp3-…/`; your HUD settings in
+  `Documents/PiBoSo/MX Bikes/mxbmrp3/` are kept across installs and updates.
+- The installed version is read from the DLO's version resource, so an install made with
+  the upstream Setup.exe is recognised too.
+- Close MX Bikes before installing, updating or removing the plugin.
+
+Headless:
+
+```bash
+./MXBikesModManager-x86_64.AppImage --plugin-status
+./MXBikesModManager-x86_64.AppImage --install-mxbmrp3
+./MXBikesModManager-x86_64.AppImage --install-mxbmrp3 --from ~/Downloads/mxbmrp3.zip
+./MXBikesModManager-x86_64.AppImage --uninstall-mxbmrp3
+./MXBikesModManager-x86_64.AppImage --uninstall-mxbmrp3 --remove-settings
+```
+
+`--plugin-status` prints the game folder, plugins folder, installed/latest version, cached
+archive and settings path. Use `--game <folder>` to override the detected game install for
+one run.
 
 ## AppImage
 
@@ -249,10 +315,10 @@ src/MXBikesModManager/
   Models/       config + mod entry models
   Services/     SteamLocator, ModScanner, PkzInspector, TgaDecoder,
                 ThumbnailService, InstallService, ToggleService, SystemTrashService,
-                MetadataCache, ConfigService, ThemeService, LogService
+                PluginInstaller, MetadataCache, ConfigService, ThemeService, LogService
   ViewModels/   MainWindowViewModel, ModTypeViewModel, ModItemViewModel, ThemeOptionViewModel
   Behaviors/    SmoothScroll
-  Views/        MainWindow, ModTypeView, Settings/InstallTarget/Message dialogs
+  Views/        MainWindow, ModTypeView, Settings/InstallTarget/PluginInstall/Message dialogs
   Assets/       icon (svg/png/ico)
 tests/MXBikesModManager.Tests/    xUnit test suite
 scripts/build-appimage.sh         AppImage packaging

@@ -32,6 +32,7 @@
     </Style>
   </Window.Styles>
 
+  <ScrollViewer MaxHeight="740" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
   <StackPanel Margin="22" Spacing="14">
 
     <TextBlock Text="Theme" FontWeight="SemiBold" />
@@ -79,6 +80,33 @@
     </Grid>
 
     <CheckBox x:Name="AutoDetectCheck" Content="Auto-detect the folder on startup" />
+
+    <TextBlock Text="Game folder and plugins" FontWeight="SemiBold" Margin="0,4,0,0" />
+    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+               Text="The game installation folder (contains mxbikes.exe). Plugins live in its plugins/ subfolder — not in the mods folder." />
+
+    <Grid ColumnDefinitions="*,Auto,Auto">
+      <TextBox x:Name="InstallRootBox" PlaceholderText="/path/to/…/steamapps/common/MX Bikes" />
+      <Button Grid.Column="1" Content="Browse…" Margin="8,0,0,0" Click="OnBrowseInstallRoot" />
+      <Button Grid.Column="2" Content="Auto-detect" Margin="8,0,0,0" Click="OnDetectInstallRoot" />
+    </Grid>
+
+    <CheckBox x:Name="AutoDetectInstallRootCheck" Content="Auto-detect the game folder on startup" />
+
+    <Border Background="{DynamicResource PanelBgAlt}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+            CornerRadius="8" Padding="12">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="3">
+          <TextBlock Text="MXBMRP3 HUD plugin" FontSize="12" FontWeight="SemiBold" />
+          <TextBlock x:Name="PluginStatusText" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+          <TextBlock Text="HUD, immersion and streaming overlay by thomas4f (MIT). Installed into the game's plugins folder."
+                     Classes="muted" FontSize="11" TextWrapping="Wrap" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="primary" Content="Manage…" Margin="12,0,0,0"
+                VerticalAlignment="Center" Click="OnManagePlugin" />
+      </Grid>
+    </Border>
+
     <CheckBox x:Name="ShowPreviewsCheck" Content="Show preview images (track cover art inside .pkz files)" />
     <CheckBox x:Name="HideDisabledCheck" Content="Start with the Enabled-only filter (hide disabled mods)" />
     <CheckBox x:Name="SmoothScrollCheck" Content="Smooth scrolling (eased mouse-wheel scrolling)" />
@@ -89,7 +117,7 @@
       <StackPanel Spacing="4">
         <TextBlock Text="Repository data folder" FontSize="12" FontWeight="SemiBold" />
         <TextBlock x:Name="DataPathText" Classes="muted" FontSize="11" TextWrapping="Wrap" />
-        <TextBlock Text="Cache, thumbnails, logs, backups and trash live here — inside the repo so nothing lands in your home folder."
+        <TextBlock Text="Cache, downloads, logs, backups and trash live here — inside the repo so nothing lands in your home folder."
                    Classes="muted" FontSize="11" TextWrapping="Wrap" />
       </StackPanel>
     </Border>
@@ -101,5 +129,6 @@
       <Button Classes="primary" Content="Save" Click="OnSave" />
     </StackPanel>
 
-  </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
 </Window>
